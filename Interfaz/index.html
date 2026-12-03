@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Refugio de Animales | Integración Oracle + MongoDB</title>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="vendor/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Barra superior de información -->
+  <aside class="topbar-info" aria-label="Información del proyecto">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+      <div>
+        <i class="bi bi-mortarboard-fill text-acento me-1"></i>
+        <span class="text-white">BDY1103 · Evaluación Final Transversal</span>
+        <i class="bi bi-dot text-acento mx-2"></i>
+        <i class="bi bi-shield-lock-fill text-acento me-1"></i>
+        <span class="text-white">Oracle: <span id="top-oracle">sin sesión</span></span>
+      </div>
+      <div>
+        <i class="bi bi-database-fill text-acento me-1"></i>
+        <span class="text-white">MongoDB: refugio_nosql · 4 colecciones</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Navegación principal -->
+  <nav class="navbar-refugio sticky-top" aria-label="Navegación principal">
+    <div class="container d-flex justify-content-between align-items-center">
+      <a href="#inicio" class="brand-logo">
+        <span class="brand-icon"><i class="bi bi-paw-fill"></i></span>
+        <span>Refugio de Animales</span>
+      </a>
+
+      <div class="d-none d-md-flex align-items-center gap-3">
+        <a href="#inicio" class="nav-link fw-semibold">Inicio</a>
+        <a href="#adopciones" class="nav-link fw-semibold">Adopciones</a>
+        <a href="#modelo" class="nav-link fw-semibold">Modelo</a>
+        <a href="#crud" class="nav-link fw-semibold">CRUD</a>
+      </div>
+
+      <div class="dropdown" id="menuSesionCont">
+        <button type="button" class="btn btn-acento fw-bold shadow-sm" id="btnSesion" aria-haspopup="true" aria-expanded="false" aria-controls="menuSesion">
+          <i class="bi bi-person-lock me-1"></i> Acceso Usuarios
+        </button>
+        <ul id="menuSesion" class="dropdown-menu dropdown-menu-end" aria-labelledby="btnSesion">
+          <li><span class="dropdown-item-text"><strong id="menuNombre">Sin sesión</strong><br><small class="text-muted" id="menuRol">Inicia sesión para ver tus datos</small></span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button type="button" class="dropdown-item" id="menuPerfil"><i class="bi bi-person-badge me-2"></i> Ver mi perfil</button></li>
+          <li><button type="button" class="dropdown-item" id="menuTema"><i class="bi bi-palette me-2"></i> Cambiar tema</button></li>
+          <li><button type="button" class="dropdown-item" id="menuReiniciar"><i class="bi bi-arrow-counterclockwise me-2"></i> Reiniciar demo</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button type="button" class="dropdown-item text-danger" id="menuCerrar"><i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-grow-1">
+
+    <!-- Hero con la portada del proyecto -->
+    <section class="hero-refugio" id="inicio">
+      <div class="container text-center py-5">
+        <h1 class="display-6 fw-bold text-white mb-2">Refugio de Animales</h1>
+        <p class="lead text-light mb-4">Oracle decide quién eres. MongoDB describe quién eres.</p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+          <a href="#adopciones" class="btn btn-acento fw-bold px-4"><i class="bi bi-heart-fill me-1"></i> Ver animales</a>
+          <a href="#modelo" class="btn btn-outline-light px-4"><i class="bi bi-diagram-3 me-1"></i> Ver modelo NoSQL</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Información del refugio -->
+    <section class="py-5 bg-white border-top border-bottom">
+      <div class="container-fluid px-lg-5">
+        <div class="text-center mb-4">
+          <h2 class="h4 fw-bold mb-1">Un refugio que trabaja por ellos</h2>
+          <p class="text-muted small mb-0">Rescatamos, rehabilitamos y buscamos familias responsables para perros y gatos abandonados.</p>
+        </div>
+        <div class="row g-4 text-center">
+          <div class="col-12 col-md-4">
+            <div class="p-4 rounded border h-100">
+              <div class="text-primary fs-1 mb-3"><i class="bi bi-house-heart-fill"></i></div>
+              <h4 class="h5 fw-bold">Adopción responsable</h4>
+              <p class="text-muted small mb-0">Cada animal cuenta con evaluación de salud, ficha de comportamiento y seguimiento post-adopción para asegurar un hogar definitivo.</p>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-4 rounded border h-100">
+              <div class="text-acento fs-1 mb-3"><i class="bi bi-heart-pulse-fill"></i></div>
+              <h4 class="h5 fw-bold">Rescate y cuidado</h4>
+              <p class="text-muted small mb-0">Brindamos atención veterinaria, alimentación, vacunación y rehabilitación a animales rescatados en situación de calle o abandono.</p>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-4 rounded border h-100">
+              <div class="text-success fs-1 mb-3"><i class="bi bi-people-fill"></i></div>
+              <h4 class="h5 fw-bold">Visítanos y sé parte</h4>
+              <p class="text-muted small mb-0">Recibimos visitas con hora coordinada, voluntariado y aportes. <strong>Horario:</strong> Lun a Sáb, 10:00 a 18:00 hrs. <strong>Contacto:</strong> contacto@refugioanimales.cl</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login + Adopciones -->
+    <section id="adopciones" class="container py-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+          <h2 class="h4 fw-bold mb-0"><i class="bi bi-heart-fill text-primary me-2"></i>Animales en adopción</h2>
+          <small class="text-muted">Inicia sesión y, si eres cliente activo, podrás adoptar un animal. La adopción queda registrada en la base de datos.</small>
+        </div>
+        <div class="mt-2 mt-md-0">
+          <label for="filtroEstadoAnimal" class="visually-hidden">Filtrar animales por estado</label>
+          <select id="filtroEstadoAnimal" class="form-select" style="width:auto" aria-label="Filtrar animales por estado">
+            <option value="todos">Todos los animales</option>
+            <option value="DISPONIBLE">Solo disponibles</option>
+            <option value="ADOPTADO">Solo adoptados</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Login compacto sobre la grilla -->
+      <article class="card shadow-sm mb-4" id="paso1">
+        <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">1</span> Iniciar sesión en Oracle</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Ingresa con tu correo. Oracle valida el acceso y devuelve tu <code>id_usuario</code> y <code>estado</code>. Solo los usuarios <strong>CLIENTE</strong> activos pueden adoptar.</p>
+          <form id="formLogin" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-7">
+              <label for="email" class="form-label">Correo electrónico <span class="req">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input type="email" id="email" list="emails" class="form-control" value="juan.perez@correo.cl" placeholder="usuario@correo.cl">
+                <datalist id="emails">
+                  <option value="juan.perez@correo.cl"></option>
+                  <option value="camila.soto@refugio.cl"></option>
+                  <option value="diego.morales@refugio.cl"></option>
+                  <option value="maria.gonzalez@correo.cl"></option>
+                </datalist>
+              </div>
+            </div>
+            <div class="col-md-3 d-grid"><button type="submit" class="btn btn-primary fw-bold" id="btn-login"><i class="bi bi-box-arrow-in-right me-1"></i> Consultar Oracle</button></div>
+            <div class="col-md-2 d-grid"><button type="button" class="btn btn-outline-secondary" id="btn-usuario-demo"><i class="bi bi-person me-1"></i> Demo</button></div>
+          </form>
+          <div id="resultado1" class="mt-3"></div>
+        </div>
+      </article>
+
+      <div id="alerta" class="mb-3" aria-live="polite"></div>
+      <div class="row g-4" id="listaAnimales"></div>
+    </section>
+
+    <!-- Flujo técnico / integración -->
+    <section id="sesion" class="container pb-5">
+      <h2 class="h4 fw-bold mb-3"><i class="bi bi-diagram-3-fill text-primary me-2"></i>Integración técnica de la demostración</h2>
+      <p class="text-muted small">Después del login, esta sección muestra cómo el mismo <code>id_usuario</code> de Oracle se usa para cargar el perfil en MongoDB, resolver tema/fotos y ejecutar operaciones CRUD.</p>
+
+      <article class="card shadow-sm mb-3" id="paso2">
+        <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">2</span> Cargar perfil desde MongoDB</div>
+        <div class="card-body">
+          <p class="text-muted small">El número entregado por Oracle se usa directamente como <code>_id</code>. No hay ObjectId ni segundo ID.</p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-perfil" disabled><i class="bi bi-file-earmark-person me-1"></i> Traer perfil</button>
+          <div id="resultado2" class="mt-3"></div>
+        </div>
+      </article>
+
+      <article class="card shadow-sm mb-3" id="paso3">
+        <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">3</span> Resolver tema y fotos</div>
+        <div class="card-body">
+          <p class="text-muted small"><code>tema_id</code> referencia <code>temas._id</code>. Las fotos se buscan por la clave foránea que viene de Oracle.</p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-extras" disabled><i class="bi bi-images me-1"></i> Mostrar tema y fotos</button>
+          <div id="resultado3" class="mt-3"></div>
+        </div>
+      </article>
+
+      <article class="card shadow-sm mb-3" id="crud">
+        <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">4</span> Operaciones CRUD sobre el perfil</div>
+        <div class="card-body" id="paso4">
+          <p class="text-muted small">Cambios reales sobre los datos usados por la demo. Cada acción queda registrada en la traza.</p>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label for="telefono" class="form-label">Teléfono (solo MongoDB)</label>
+              <input type="text" id="telefono" class="form-control" maxlength="20">
+            </div>
+            <div class="col-md-3 d-grid"><button type="button" class="btn btn-outline-primary" id="btn-telefono" disabled><i class="bi bi-pencil-square me-1"></i> U · Teléfono</button></div>
+            <div class="col-md-4">
+              <label for="tema" class="form-label">Tema visual</label>
+              <div class="input-group">
+                <select id="tema" class="form-select" disabled>
+                  <option value="1">1 - Claro</option>
+                  <option value="2">2 - Oscuro</option>
+                  <option value="3">3 - Alto contraste</option>
+                </select>
+                <button type="button" class="btn btn-outline-primary" id="btn-tema" disabled><i class="bi bi-palette me-1"></i> U</button>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-3 g-3">
+            <div class="col-auto"><button type="button" class="btn btn-success" id="btn-agregar-foto" disabled><i class="bi bi-plus-circle me-1"></i> C · Agregar foto</button></div>
+            <div class="col-auto"><button type="button" class="btn btn-danger" id="btn-borrar-foto" disabled><i class="bi bi-trash me-1"></i> D · Eliminar foto</button></div>
+            <div class="col-auto"><button type="button" class="btn btn-secondary" id="btn-reiniciar"><i class="bi bi-arrow-counterclockwise me-1"></i> Reiniciar demo</button></div>
+          </div>
+          <div id="resultado4" class="mt-3"></div>
+        </div>
+      </article>
+
+      <!-- Modelo documental -->
+      <section id="modelo" class="card shadow-sm">
+        <div class="card-header bg-dark text-white fw-bold"><i class="bi bi-diagram-3 me-2"></i> Modelo documental: refugio_nosql</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-custom mb-0">
+              <thead><tr><th>Colección</th><th>_id</th><th>Campos principales</th><th>Relación con Oracle</th></tr></thead>
+              <tbody>
+                <tr><td><code>info_usuario</code></td><td>1 a 6</td><td>nombre, teléfono, dirección incrustada, <code>tema_id</code></td><td><strong>_id = id_usuario</strong></td></tr>
+                <tr><td><code>temas</code></td><td>1 a 3</td><td>nombre, tipografía, colores, modo</td><td>Referenciado por <code>tema_id</code></td></tr>
+                <tr><td><code>fotos_usuario</code></td><td>1 a 4</td><td><code>id_usuario</code>, url, descripción, fecha</td><td>FK hacia Oracle</td></tr>
+                <tr><td><code>fotos_animal</code></td><td>1 a 4</td><td><code>id_animal</code>, <code>subido_por_id_usuario</code>, url, tipo</td><td>FK hacia Oracle</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="p-3 small text-muted"><i class="bi bi-info-circle me-1"></i> El estado del usuario no aparece aquí: vive en <code>Oracle.USUARIO.estado</code>.</div>
+        </div>
+      </section>
+
+      <!-- Traza de consultas -->
+      <section class="card shadow-sm mt-3">
+        <div class="card-header bg-dark text-white fw-bold"><i class="bi bi-terminal me-2"></i> Traza de consultas</div>
+        <div class="card-body">
+          <p class="text-muted small">SQL Developer y mongosh, en el mismo orden en que se ejecutaron.</p>
+          <pre class="consola mb-0" id="consola">// Sin consultas todavía</pre>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer-refugio">
+    <div class="container-fluid px-lg-5">
+      <div class="row g-4">
+        <div class="col-12 col-md-4">
+          <h5 class="fw-bold text-white mb-3">Refugio de Animales</h5>
+          <p class="small text-secondary mb-3">Proyecto semestral de BDY1103: una aplicación integral que combina PL/SQL, bases relacionales y MongoDB para gestionar el cuidado y la adopción de animales.</p>
+          <div class="small text-secondary"><i class="bi bi-mortarboard me-1"></i> Ingeniería en Informática · Duoc UC · 003D</div>
+        </div>
+        <div class="col-6 col-md-2">
+          <h5 class="footer-heading h6 fw-bold text-white mb-3">Motores</h5>
+          <ul class="list-unstyled d-flex flex-column gap-2 small">
+            <li><span class="text-secondary">Oracle · USUARIO</span></li>
+            <li><span class="text-secondary">PL/SQL · EP1 y EP2</span></li>
+            <li><span class="text-secondary">MongoDB · refugio_nosql</span></li>
+            <li><span class="text-secondary">Compass · mongosh</span></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h5 class="footer-heading h6 fw-bold text-white mb-3">Accesos</h5>
+          <ul class="list-unstyled d-flex flex-column gap-2 small">
+            <li><a href="#adopciones" class="text-secondary text-decoration-none">Ver animales en adopción</a></li>
+            <li><a href="#sesion" class="text-secondary text-decoration-none">Flujo Oracle → MongoDB</a></li>
+            <li><a href="#modelo" class="text-secondary text-decoration-none">Modelo documental</a></li>
+            <li><a href="#crud" class="text-secondary text-decoration-none">Operaciones CRUD</a></li>
+          </ul>
+        </div>
+        <div class="col-12 col-md-3">
+          <h5 class="footer-heading h6 fw-bold text-white mb-3">Responsabilidades</h5>
+          <p class="small text-light mb-1"><strong>Oracle:</strong> acceso, estado y reglas.</p>
+          <p class="small text-secondary mb-3"><strong>MongoDB:</strong> perfil, tema y fotos.</p>
+          <div class="p-2 bg-black rounded border border-secondary small text-secondary"><i class="bi bi-shield-check text-acento me-1"></i> Un solo ID: <code>id_usuario</code> = <code>_id</code>.</div>
+        </div>
+      </div>
+      <div class="border-top border-secondary pt-4 mt-5 d-flex flex-wrap justify-content-between align-items-center small text-secondary">
+        <div>&copy; 2026 Refugio de Animales · Evaluación Final Transversal</div>
+        <div>Diego Garrido · Matías Duncker · Aisleen Cerón</div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="datos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

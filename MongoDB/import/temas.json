@@ -1,0 +1,44 @@
+[
+  {
+    "_id": 1,
+    "nombre": "Claro",
+    "descripcion": "Tema por defecto: fondo blanco y texto oscuro",
+    "tipografia": "Arial",
+    "colores": {
+      "primario": "#2E7D32",
+      "secundario": "#66BB6A",
+      "fondo": "#FFFFFF",
+      "texto": "#212121"
+    },
+    "modo": "CLARO",
+    "activo": true
+  },
+  {
+    "_id": 2,
+    "nombre": "Oscuro",
+    "descripcion": "Tema nocturno: fondo oscuro y texto claro",
+    "tipografia": "Roboto",
+    "colores": {
+      "primario": "#81C784",
+      "secundario": "#388E3C",
+      "fondo": "#121212",
+      "texto": "#E0E0E0"
+    },
+    "modo": "OSCURO",
+    "activo": true
+  },
+  {
+    "_id": 3,
+    "nombre": "Alto contraste",
+    "descripcion": "Tema accesible para baja vision",
+    "tipografia": "Verdana",
+    "colores": {
+      "primario": "#FFEB3B",
+      "secundario": "#000000",
+      "fondo": "#000000",
+      "texto": "#FFFFFF"
+    },
+    "modo": "OSCURO",
+    "activo": false
+  }
+]

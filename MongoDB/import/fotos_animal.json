@@ -1,0 +1,38 @@
+[
+  {
+    "_id": 1,
+    "id_animal": 1,
+    "url": "/fotos/animales/firulais_ingreso.jpg",
+    "descripcion": "Foto de ingreso de Firulais",
+    "tipo": "INGRESO",
+    "fecha": { "$date": "2026-08-15T12:00:00Z" },
+    "subido_por_id_usuario": 2
+  },
+  {
+    "_id": 2,
+    "id_animal": 1,
+    "url": "/fotos/animales/firulais_control.jpg",
+    "descripcion": "Control veterinario general",
+    "tipo": "CONTROL",
+    "fecha": { "$date": "2026-10-08T12:00:00Z" },
+    "subido_por_id_usuario": 1
+  },
+  {
+    "_id": 3,
+    "id_animal": 2,
+    "url": "/fotos/animales/catrina_ingreso.jpg",
+    "descripcion": "Foto de ingreso de Catrina",
+    "tipo": "INGRESO",
+    "fecha": { "$date": "2026-10-19T12:00:00Z" },
+    "subido_por_id_usuario": 1
+  },
+  {
+    "_id": 4,
+    "id_animal": 8,
+    "url": "/fotos/animales/rocky_adopcion.jpg",
+    "descripcion": "Foto del dia de la adopcion",
+    "tipo": "ADOPCION",
+    "fecha": { "$date": "2026-11-05T12:00:00Z" },
+    "subido_por_id_usuario": 3
+  }
+]

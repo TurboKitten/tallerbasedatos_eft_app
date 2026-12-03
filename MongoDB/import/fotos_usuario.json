@@ -1,0 +1,30 @@
+[
+  {
+    "_id": 1,
+    "id_usuario": 1,
+    "url": "/fotos/usuarios/camila_perfil.jpg",
+    "descripcion": "Foto de perfil",
+    "fecha": { "$date": "2026-11-01T10:00:00Z" }
+  },
+  {
+    "_id": 2,
+    "id_usuario": 2,
+    "url": "/fotos/usuarios/diego_perfil.jpg",
+    "descripcion": "Foto de perfil",
+    "fecha": { "$date": "2026-11-01T10:05:00Z" }
+  },
+  {
+    "_id": 3,
+    "id_usuario": 4,
+    "url": "/fotos/usuarios/juan_perfil.jpg",
+    "descripcion": "Foto de perfil de cliente",
+    "fecha": { "$date": "2026-11-02T09:00:00Z" }
+  },
+  {
+    "_id": 4,
+    "id_usuario": 6,
+    "url": "/fotos/usuarios/sebastian_perfil.jpg",
+    "descripcion": "Foto de perfil",
+    "fecha": { "$date": "2026-11-03T11:00:00Z" }
+  }
+]

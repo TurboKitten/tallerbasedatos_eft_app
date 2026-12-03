@@ -1,0 +1,92 @@
+[
+  {
+    "_id": 1,
+    "nombre": "Camila Soto",
+    "telefono": "912345678",
+    "edad": 31,
+    "direccion": {
+      "calle": "Av. Libertador",
+      "numero": "123",
+      "comuna": "Providencia",
+      "ciudad": "Santiago",
+      "codigo_postal": "7500000"
+    },
+    "tema_id": 1,
+    "fecha_creacion": { "$date": "2026-11-01T10:00:00Z" }
+  },
+  {
+    "_id": 2,
+    "nombre": "Diego Morales",
+    "telefono": "923456789",
+    "edad": 28,
+    "direccion": {
+      "calle": "Calle Central",
+      "numero": "45",
+      "comuna": "Nunoa",
+      "ciudad": "Santiago",
+      "codigo_postal": "7600000"
+    },
+    "tema_id": 2,
+    "fecha_creacion": { "$date": "2026-11-01T10:05:00Z" }
+  },
+  {
+    "_id": 3,
+    "nombre": "Valentina Rojas",
+    "telefono": "934567890",
+    "edad": 35,
+    "direccion": {
+      "calle": "Av. Providencia",
+      "numero": "890",
+      "comuna": "Providencia",
+      "ciudad": "Santiago",
+      "codigo_postal": "7500000"
+    },
+    "tema_id": 1,
+    "fecha_creacion": { "$date": "2026-11-01T10:10:00Z" }
+  },
+  {
+    "_id": 4,
+    "nombre": "Juan Perez",
+    "telefono": "945678901",
+    "edad": 42,
+    "direccion": {
+      "calle": "Calle Sur",
+      "numero": "12",
+      "comuna": "San Miguel",
+      "ciudad": "Santiago",
+      "codigo_postal": "7800000"
+    },
+    "tema_id": 3,
+    "fecha_creacion": { "$date": "2026-11-02T09:00:00Z" }
+  },
+  {
+    "_id": 5,
+    "nombre": "Maria Gonzalez",
+    "telefono": "956789012",
+    "edad": 26,
+    "direccion": {
+      "calle": "Av. Ossa",
+      "numero": "77",
+      "comuna": "La Florida",
+      "ciudad": "Santiago",
+      "codigo_postal": "8200000"
+    },
+    "tema_id": 1,
+    "fecha_creacion": { "$date": "2026-11-02T09:30:00Z" }
+  },
+  {
+    "_id": 6,
+    "nombre": "Sebastian Perez",
+    "telefono": "967890123",
+    "edad": 39,
+    "direccion": {
+      "calle": "Calle Norte",
+      "numero": "301",
+      "comuna": "Recoleta",
+      "ciudad": "Santiago",
+      "codigo_postal": "8400000"
+    },
+    "tema_id": 2,
+    "fecha_creacion": { "$date": "2026-11-03T11:00:00Z" }
+  }
+]
