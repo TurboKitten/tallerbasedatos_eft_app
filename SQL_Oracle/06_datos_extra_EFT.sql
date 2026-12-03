@@ -1,10 +1,10 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 06: DATOS EXTRA
 --
 -- Deja TODAS las tablas con AL MENOS 10 registros.
--- Se ejecuta AL FINAL (despues de 05_pruebas_EP2.sql) para no
+-- Se ejecuta AL FINAL (despues de 05_pruebas_EFT.sql) para no
 -- alterar los valores esperados de las pruebas.
 -- NO elimina ni modifica los datos existentes.
 -- =====================================================
@@ -262,16 +262,16 @@ VALUES (seq_solicitudes.NEXTVAL, 10, 'Gabriel Pino', '918889990', SYSDATE);
 --     (las adopciones anteriores ya agregaron filas por el trigger)
 -- =====================================================
 INSERT INTO bitacora (id_bitacora, tabla, accion, detalle, fecha)
-VALUES (seq_bitacora.NEXTVAL, 'ANIMAL',    'INSERT', 'Carga de datos extra EP2', SYSDATE - 2);
+VALUES (seq_bitacora.NEXTVAL, 'ANIMAL',    'INSERT', 'Carga de datos extra EFT', SYSDATE - 2);
 
 INSERT INTO bitacora (id_bitacora, tabla, accion, detalle, fecha)
-VALUES (seq_bitacora.NEXTVAL, 'EMPLEADO',  'INSERT', 'Carga de datos extra EP2', SYSDATE - 2);
+VALUES (seq_bitacora.NEXTVAL, 'EMPLEADO',  'INSERT', 'Carga de datos extra EFT', SYSDATE - 2);
 
 INSERT INTO bitacora (id_bitacora, tabla, accion, detalle, fecha)
-VALUES (seq_bitacora.NEXTVAL, 'COMPRAS',   'INSERT', 'Carga de datos extra EP2', SYSDATE - 1);
+VALUES (seq_bitacora.NEXTVAL, 'COMPRAS',   'INSERT', 'Carga de datos extra EFT', SYSDATE - 1);
 
 INSERT INTO bitacora (id_bitacora, tabla, accion, detalle, fecha)
-VALUES (seq_bitacora.NEXTVAL, 'ALIMENTOS', 'INSERT', 'Carga de datos extra EP2', SYSDATE - 1);
+VALUES (seq_bitacora.NEXTVAL, 'ALIMENTOS', 'INSERT', 'Carga de datos extra EFT', SYSDATE - 1);
 
 COMMIT;
 

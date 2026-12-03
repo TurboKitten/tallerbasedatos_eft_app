@@ -1,5 +1,5 @@
 // =====================================================
-// EP3 - MONGODB: OPERACIONES CRUD
+// EFT - MONGODB: OPERACIONES CRUD
 // Ejecutar: mongosh --file MONGO_02_crud.js
 // (despues de MONGO_01_modelo_y_carga.js)
 //

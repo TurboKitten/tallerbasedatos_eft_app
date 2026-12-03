@@ -1,5 +1,5 @@
 // =====================================================
-// EP3 - DEMOSTRACION DE CONVIVENCIA Oracle <-> MongoDB
+// EFT - DEMOSTRACION DE CONVIVENCIA Oracle <-> MongoDB
 // Ejecutar: mongosh --file MONGO_03_demo_conviviencia.js
 //
 // La demo es manual a proposito: primero se consulta

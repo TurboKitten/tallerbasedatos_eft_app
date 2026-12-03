@@ -1,5 +1,5 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 01: FUNCIONES ALMACENADAS (2)
 --   1. fn_tarifa_adopcion  -> CON parametro
@@ -15,7 +15,7 @@ SET SERVEROUTPUT ON;
 -- 1. FUNCION CON PARAMETRO: tarifa de adopcion
 --    Recibe el id del animal y devuelve el monto a cobrar.
 --
--- Reglas de negocio (Ideas EP2):
+-- Reglas de negocio (Ideas EFT):
 --   1. Base segun animal: PERRO 30.000 / GATO 20.000
 --   2. Se suma el 30% de lo que el refugio invirtio en atenciones
 --   3. Animal de 8 anios o mas (senior): 30% de descuento

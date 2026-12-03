@@ -1,7 +1,7 @@
 -- =====================================================
--- EP2 - Adaptacion de "Trigger EP1 ...sql"
+-- EFT - Adaptacion de "Trigger EFT ...sql"
 -- Original: trg_actualizar_estado_adopcion (sobre gato / id_gato)
--- Adaptado: trg_actualizar_estado_adopcion_ep2 (sobre animales / id_animal)
+-- Adaptado: trg_actualizar_estado_adopcion_eft (sobre animales / id_animal)
 --
 -- Requiere: tabla adopcion (id_adopcion, id_animal, nombre_adoptante,
 --           telefono_adoptante, fecha, monto) y seq_adopciones.
@@ -9,7 +9,7 @@
 
 SET SERVEROUTPUT ON;
 
-CREATE OR REPLACE TRIGGER trg_actualizar_estado_adopcion_ep2
+CREATE OR REPLACE TRIGGER trg_actualizar_estado_adopcion_eft
 AFTER INSERT ON adopcion
 FOR EACH ROW
 BEGIN

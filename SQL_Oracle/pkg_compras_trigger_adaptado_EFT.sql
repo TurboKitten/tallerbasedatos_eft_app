@@ -1,12 +1,12 @@
 -- =====================================================
--- EP2 - Adaptacion de "pkg_compras_trigger.sql"
+-- EFT - Adaptacion de "pkg_compras_trigger.sql"
 -- Original: trg_total_compra / pkg_compras
--- Adaptado: trg_total_compra_ep2 / pkg_compras_ep2
+-- Adaptado: trg_total_compra_eft / pkg_compras_eft
 --
--- El original ya usaba las tablas EP2 (alimentos, compras,
+-- El original ya usaba las tablas EFT (alimentos, compras,
 -- detalle_compra) y la secuencia seq_compras, por lo que solo se
 -- renombran los objetos para no chocar con los de 03/04.
--- Se deja la misma estructura simple del pkg_compras de la EP2:
+-- Se deja la misma estructura simple del pkg_compras de la EFT:
 -- crear compra, agregar alimento y consultar el gasto del refugio.
 -- =====================================================
 
@@ -16,7 +16,7 @@ SET SERVEROUTPUT ON;
 -- 1. TRIGGER: mantiene actualizado compras.total
 -- =====================================================
 
-CREATE OR REPLACE TRIGGER trg_total_compra_ep2
+CREATE OR REPLACE TRIGGER trg_total_compra_eft
 AFTER INSERT OR UPDATE OR DELETE ON detalle_compra
 FOR EACH ROW
 BEGIN
@@ -46,7 +46,7 @@ END;
 -- 2. PACKAGE: especificacion
 -- =====================================================
 
-CREATE OR REPLACE PACKAGE pkg_compras_ep2 AS
+CREATE OR REPLACE PACKAGE pkg_compras_eft AS
 
   PROCEDURE sp_crear_compra (
     p_refugio    IN  VARCHAR2,
@@ -65,14 +65,14 @@ CREATE OR REPLACE PACKAGE pkg_compras_ep2 AS
     p_mes      IN VARCHAR2      -- 'YYYY-MM'
   ) RETURN NUMBER;
 
-END pkg_compras_ep2;
+END pkg_compras_eft;
 /
 
 -- =====================================================
 -- 3. PACKAGE: cuerpo
 -- =====================================================
 
-CREATE OR REPLACE PACKAGE BODY pkg_compras_ep2 AS
+CREATE OR REPLACE PACKAGE BODY pkg_compras_eft AS
 
   -- Crea el encabezado de la compra y devuelve su id
   PROCEDURE sp_crear_compra (
@@ -146,7 +146,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_compras_ep2 AS
     RETURN v_gasto;
   END fn_gasto_refugio;
 
-END pkg_compras_ep2;
+END pkg_compras_eft;
 /
 
 -- =====================================================
@@ -156,9 +156,9 @@ END pkg_compras_ep2;
 DECLARE
   v_id NUMBER;
 BEGIN
-  pkg_compras_ep2.sp_crear_compra('Refugio Central', v_id);
-  pkg_compras_ep2.sp_agregar_alimento(v_id, 1, 4);   -- 4 Dog Chow x 15.000
-  pkg_compras_ep2.sp_agregar_alimento(v_id, 2, 2);   -- 2 Whiskas  x 12.000
+  pkg_compras_eft.sp_crear_compra('Refugio Central', v_id);
+  pkg_compras_eft.sp_agregar_alimento(v_id, 1, 4);   -- 4 Dog Chow x 15.000
+  pkg_compras_eft.sp_agregar_alimento(v_id, 2, 2);   -- 2 Whiskas  x 12.000
   COMMIT;
   DBMS_OUTPUT.PUT_LINE('Compra creada con id ' || v_id);
 EXCEPTION
@@ -181,6 +181,6 @@ WHERE d.id_compra = (SELECT MAX(id_compra) FROM compras)
 ORDER BY d.id_alimento;
 
 -- Gasto del mes actual (funcion PUBLICA del package)
-SELECT pkg_compras_ep2.fn_gasto_refugio('Refugio Central',
+SELECT pkg_compras_eft.fn_gasto_refugio('Refugio Central',
          TO_CHAR(SYSDATE, 'YYYY-MM')) AS gasto_mes
 FROM dual;

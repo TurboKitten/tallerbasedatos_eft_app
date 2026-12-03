@@ -1,5 +1,5 @@
 // =====================================================
-// EP3 - MONGODB: MODELO DE DATOS Y CARGA INICIAL
+// EFT - MONGODB: MODELO DE DATOS Y CARGA INICIAL
 // Ejecutar: mongosh --file MONGO_01_modelo_y_carga.js
 //
 // Base de datos: refugio_nosql

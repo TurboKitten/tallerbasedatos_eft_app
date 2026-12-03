@@ -1,5 +1,5 @@
 -- =====================================================
--- EP3 - NUEVA TABLA USUARIO (Oracle)
+-- EFT - NUEVA TABLA USUARIO (Oracle)
 --
 -- Convivencia con MongoDB:
 --   Oracle guarda SOLO lo necesario para la logica de
@@ -100,7 +100,7 @@ SELECT id_usuario, email, tipo_usuario, estado
 FROM usuario
 WHERE email = 'juan.perez@correo.cl';
 
--- 2) Los usuarios EMPLEADO se pueden cruzar con EMPLEADO (EP1/EP2).
+-- 2) Los usuarios EMPLEADO se pueden cruzar con EMPLEADO (EFT).
 SELECT u.id_usuario, u.email, e.nombre, e.apellido
 FROM usuario u
 JOIN empleado e ON u.rut_empleado = e.rut_empleado

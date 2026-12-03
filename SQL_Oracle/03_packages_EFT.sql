@@ -1,5 +1,5 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 03: PACKAGES (2)
 --   1. pkg_compras    -> gestion de compras de alimentos
@@ -13,7 +13,7 @@
 -- y constructores PRIVADOS (solo en el cuerpo), que no pueden ser
 -- llamados desde fuera del package.
 -- Ninguno de sus constructores se repite con las funciones o
--- procedimientos almacenados "sueltos" de la EP2.
+-- procedimientos almacenados "sueltos" de la EFT.
 -- =====================================================
 
 SET SERVEROUTPUT ON;

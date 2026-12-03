@@ -1,8 +1,8 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 05: PRUEBAS
--- Ejecutar en este orden (o usar ejecutar_todo_EP2.sql):
+-- Ejecutar en este orden (o usar ejecutar_todo_EFT.sql):
 --   00 -> 01 -> 02 -> 03 -> 04 -> 05
 -- Los bloques con errores esperados capturan la excepcion
 -- para que el script siga ejecutandose.

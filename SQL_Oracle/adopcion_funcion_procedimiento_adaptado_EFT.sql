@@ -1,15 +1,15 @@
 -- =====================================================
--- EP2 - Adaptacion de "adopcion_funcion_procedimiento.sql"
+-- EFT - Adaptacion de "adopcion_funcion_procedimiento.sql"
 -- Original: fn_tarifa_adopcion / sp_registrar_adopcion
--- Adaptado: fn_tarifa_adopcion_ep2 / sp_registrar_adopcion_ep2
+-- Adaptado: fn_tarifa_adopcion_eft / sp_registrar_adopcion_eft
 --
--- Cambios respecto al original (para que calce con las tablas EP2):
---   1. Descuento senior alineado con la pauta EP2: 30% (antes 50%).
+-- Cambios respecto al original (para que calce con las tablas EFT):
+--   1. Descuento senior alineado con la pauta EFT: 30% (antes 50%).
 --   2. Se reemplaza el CASE por IF/ELSIF y se VALIDA el animal
 --      (antes cualquier animal != PERRO pagaba como GATO).
 --   3. Se trabaja sobre la tabla animales: especie -> animal,
 --      fecha_nacimiento -> edad y rut_adoptante -> telefono_adoptante.
---   4. Los objetos llevan sufijo _ep2 para no chocar con los de 01/02.
+--   4. Los objetos llevan sufijo _eft para no chocar con los de 01/02.
 --
 -- Requiere: animales, atencion, tipo_cuidado, veterinario, adopcion,
 --           seq_adopciones, seq_atencion.
@@ -21,7 +21,7 @@ SET SERVEROUTPUT ON;
 -- 1. FUNCION: tarifa de adopcion
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION fn_tarifa_adopcion_ep2 (
+CREATE OR REPLACE FUNCTION fn_tarifa_adopcion_eft (
   p_id_animal  IN NUMBER
 ) RETURN NUMBER AS
   v_animal         animales.animal%TYPE;
@@ -66,7 +66,7 @@ BEGIN
   -- 5. Recuperar el 30% de lo invertido
   v_tarifa := v_tarifa + (v_costo * 0.30);
 
-  -- 6. Descuentos (senior 30% segun pauta EP2)
+  -- 6. Descuentos (senior 30% segun pauta EFT)
   IF v_edad >= 8 THEN
     v_tarifa := v_tarifa * 0.70;
   END IF;
@@ -86,14 +86,14 @@ EXCEPTION
   WHEN NO_DATA_FOUND THEN
     RAISE_APPLICATION_ERROR(-20010,
       'El animal ' || p_id_animal || ' no existe');
-END fn_tarifa_adopcion_ep2;
+END fn_tarifa_adopcion_eft;
 /
 
 -- =====================================================
 -- 2. PROCEDIMIENTO: registrar adopcion
 -- =====================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_adopcion_ep2 (
+CREATE OR REPLACE PROCEDURE sp_registrar_adopcion_eft (
   p_id_animal          IN  NUMBER,
   p_nombre_adoptante   IN  VARCHAR2,
   p_telefono_adoptante IN  VARCHAR2,
@@ -133,7 +133,7 @@ BEGIN
   END IF;
 
   -- 3. Monto de la adopcion
-  v_monto := fn_tarifa_adopcion_ep2(p_id_animal);
+  v_monto := fn_tarifa_adopcion_eft(p_id_animal);
 
   -- 4. Registrar adopcion (el trigger marca el animal como ADOPTADO)
   p_id_adopcion := seq_adopciones.NEXTVAL;
@@ -181,7 +181,7 @@ EXCEPTION
   WHEN NO_DATA_FOUND THEN
     RAISE_APPLICATION_ERROR(-20010,
       'El animal ' || p_id_animal || ' no existe');
-END sp_registrar_adopcion_ep2;
+END sp_registrar_adopcion_eft;
 /
 
 -- =====================================================
@@ -190,7 +190,7 @@ END sp_registrar_adopcion_ep2;
 
 -- Tarifas de los animales que aun no estan adoptados
 SELECT id_animal, nombre, animal,
-       fn_tarifa_adopcion_ep2(id_animal) AS tarifa
+       fn_tarifa_adopcion_eft(id_animal) AS tarifa
 FROM animales
 WHERE estado <> 'ADOPTADO'
 ORDER BY id_animal;
@@ -199,7 +199,7 @@ ORDER BY id_animal;
 DECLARE
   v_id NUMBER;
 BEGIN
-  sp_registrar_adopcion_ep2(2, 'Juan Perez', '912345678', v_id);
+  sp_registrar_adopcion_eft(2, 'Juan Perez', '912345678', v_id);
   COMMIT;
 EXCEPTION
   WHEN OTHERS THEN

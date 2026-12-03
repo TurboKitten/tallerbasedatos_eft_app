@@ -2,7 +2,7 @@
 -- EFT - TRIGGER A NIVEL DE SENTENCIA (Oracle)
 -- Indicador IE2.3.1: triggers a nivel de fila Y de sentencia.
 --
--- Los triggers de la EP1/EP2 son FOR EACH ROW (se disparan
+-- Los triggers de la EFT son FOR EACH ROW (se disparan
 -- una vez por cada fila afectada). Este NO lleva esa clausula:
 -- se dispara UNA SOLA VEZ por sentencia INSERT, UPDATE o DELETE
 -- sobre USUARIO, sin importar cuantas filas se modifiquen.
@@ -81,6 +81,6 @@ FROM bitacora_usuario
 ORDER BY id_bitacora;
 
 -- Comparacion para la exposicion:
---   FOR EACH ROW  -> trg_actualizar_estado_adopcion (EP1)
+--   FOR EACH ROW  -> trg_actualizar_estado_adopcion (EFT)
 --   Sin FOR EACH ROW -> trg_usuario_bitacora (este archivo)
 -- =====================================================

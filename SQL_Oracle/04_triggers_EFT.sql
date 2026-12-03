@@ -1,5 +1,5 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 04: TRIGGERS (4)
 --

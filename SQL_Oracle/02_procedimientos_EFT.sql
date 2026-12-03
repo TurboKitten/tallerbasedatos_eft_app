@@ -1,5 +1,5 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 02: PROCEDIMIENTOS ALMACENADOS (2)
 --   1. sp_registrar_adopcion          -> CON parametros

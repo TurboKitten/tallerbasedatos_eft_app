@@ -1,21 +1,21 @@
 -- =====================================================
--- EP2 - Adaptacion de "Packages EP1 ...sql"
+-- EFT - Adaptacion de "Packages EFT ...sql"
 -- Original: pkg_refugio (sobre gato / cuidado)
 -- Adaptado: pkg_atenciones (sobre animales / atencion / tipo_cuidado)
 --
 -- Cambios:
 --   - gato            -> animales       (id_gato -> id_animal)
 --   - cuidado         -> atencion
---   - p_tipo_cuidado  -> p_id_cuidado   (en EP2 el cuidado es una tabla)
+--   - p_tipo_cuidado  -> p_id_cuidado   (en EFT el cuidado es una tabla)
 --   - p_rut_empleado  -> p_id_veterinario: el veterinario que atiende
 --     se guarda de verdad en atencion.id_veterinario (antes no se podia
 --     enlazar EMPLEADO con veterinario y se insertaba NULL).
 --   - Se restaura el constructor privado fn_precio_cuidado original de la
---     EP1: el precio se lee del catalogo tipo_cuidado.precio_cuidado y se
+--     EFT: el precio se lee del catalogo tipo_cuidado.precio_cuidado y se
 --     copia a atencion.precio_cobrado.
 --   - El veterinario se valida con el constructor privado fn_veterinario_existe.
 -- El nombre pkg_atenciones quedo libre porque el package de la pauta
--- (03_packages_EP2.sql) ahora se llama pkg_salud: los dos no chocan.
+-- (03_packages_EFT.sql) ahora se llama pkg_salud: los dos no chocan.
 -- Requiere: animales, atencion, tipo_cuidado, veterinario, seq_atencion.
 -- =====================================================
 

@@ -1,9 +1,9 @@
 -- =====================================================
--- EP2 - Adaptacion de "fn_gasto_veterinario_especie funcion sin parametros.sql"
+-- EFT - Adaptacion de "fn_gasto_veterinario_especie funcion sin parametros.sql"
 -- Original: fn_gasto_veterinario_especie
--- Adaptado: fn_gasto_veterinario_especie_ep2
+-- Adaptado: fn_gasto_veterinario_especie_eft
 --
--- La funcion ya usaba las tablas EP2 (atencion, animales, tipo_cuidado),
+-- La funcion ya usaba las tablas EFT (atencion, animales, tipo_cuidado),
 -- por lo que solo se renombra y se corrigen las PRUEBAS:
 --   - La secuencia correcta es seq_atencion (el original usaba seq_atenciones).
 --   - El INSERT del original tenia 6 valores para 7 columnas; aqui se
@@ -13,7 +13,7 @@
 
 SET SERVEROUTPUT ON;
 
-CREATE OR REPLACE FUNCTION fn_gasto_veterinario_especie_ep2
+CREATE OR REPLACE FUNCTION fn_gasto_veterinario_especie_eft
 RETURN VARCHAR2 AS
 
   v_desde  DATE := ADD_MONTHS(SYSDATE, -1);
@@ -91,7 +91,7 @@ BEGIN
          ' atenciones (' || v_anim_gatos  || ' animales, promedio $' ||
          v_prom_gatos  || ') - ' || v_pct_gatos  || '%' || CHR(10) ||
          'TOTAL: $' || v_total || ' - ' || v_conclusion;
-END fn_gasto_veterinario_especie_ep2;
+END fn_gasto_veterinario_especie_eft;
 /
 
 -- =====================================================
@@ -113,9 +113,9 @@ VALUES (seq_atencion.NEXTVAL, 2, 1, 1, SYSDATE - 3,
         'Vacuna');
 COMMIT;
 
-SELECT fn_gasto_veterinario_especie_ep2 AS resumen FROM dual;
+SELECT fn_gasto_veterinario_especie_eft AS resumen FROM dual;
 
 BEGIN
-  DBMS_OUTPUT.PUT_LINE(fn_gasto_veterinario_especie_ep2);
+  DBMS_OUTPUT.PUT_LINE(fn_gasto_veterinario_especie_eft);
 END;
 /

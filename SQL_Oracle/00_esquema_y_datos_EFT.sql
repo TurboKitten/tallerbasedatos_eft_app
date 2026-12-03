@@ -1,17 +1,17 @@
 -- =====================================================
--- EP2 - Taller de Base de Datos 003D
+-- EFT - Taller de Base de Datos 003D
 -- Diego Garrido / Matias Duncker
 -- 00: Eliminacion, creacion de tablas, secuencias y datos
 --
--- Este script deja la base lista para todo el codigo EP2:
+-- Este script deja la base lista para todo el codigo EFT:
 --   - Modelo "Refugio de Animales" (perros y gatos)
 --   - Estados: DISPONIBLE / EN_TRATAMIENTO / EN_RECUPERACION / ADOPTADO
 --   - Alimentos simples: id, nombre y precio
 --   - Tablas de apoyo: lista_espera y bitacora (para los triggers)
 --
--- Nota: la tabla ADOPCION de la EP1 tenia una estructura distinta
+-- Nota: la tabla ADOPCION de la EFT tenia una estructura distinta
 --       (id_gato, telefono), por lo que se elimina y se recrea aqui
---       con la estructura de la EP2.
+--       con la estructura de la EFT.
 -- =====================================================
 
 SET SERVEROUTPUT ON;
