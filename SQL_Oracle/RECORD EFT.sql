@@ -1,30 +1,33 @@
 --RECORD
 DECLARE
-    TYPE gato_record IS RECORD (
-        id_gato gato.id_gato%TYPE,
-        nombre gato.nombre%TYPE,
-        raza gato.raza%TYPE,
-        edad gato.edad%TYPE,
-        estado gato.estado%TYPE
+    TYPE animal_record IS RECORD (
+        id_animal     animales.id_animal%TYPE,
+        nombre        animales.nombre%TYPE,
+        animal        animales.animal%TYPE,
+        edad          animales.edad%TYPE,
+        estado        animales.estado%TYPE
     );
 
-    v_gato  gato_record;
+    v_animal  animal_record;
 
 BEGIN
     SELECT
-        id_gato,
+        id_animal,
         nombre,
-        raza,
+        animal,
         edad,
         estado
-    INTO v_gato
-    FROM gato
-    WHERE id_gato = 1;
-    DBMS_OUTPUT.PUT_LINE('Informacion de gato:');
-    DBMS_OUTPUT.PUT_LINE('ID: ' || v_gato.id_gato);
-    DBMS_OUTPUT.PUT_LINE('Nombre: ' || v_gato.nombre);
-    DBMS_OUTPUT.PUT_LINE('Raza: ' || v_gato.raza);
-    DBMS_OUTPUT.PUT_LINE('Edad: ' || v_gato.edad || ' años');
-    DBMS_OUTPUT.PUT_LINE('Estado: ' || v_gato.estado);
+    INTO v_animal
+    FROM animales
+    WHERE id_animal = 1;
+    DBMS_OUTPUT.PUT_LINE('Informacion del animal:');
+    DBMS_OUTPUT.PUT_LINE('ID: ' || v_animal.id_animal);
+    DBMS_OUTPUT.PUT_LINE('Nombre: ' || v_animal.nombre);
+    DBMS_OUTPUT.PUT_LINE('Tipo: ' || v_animal.animal);
+    DBMS_OUTPUT.PUT_LINE('Edad: ' || v_animal.edad || ' años');
+    DBMS_OUTPUT.PUT_LINE('Estado: ' || v_animal.estado);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20010, 'No existe un animal con ese ID');
 END;
 /

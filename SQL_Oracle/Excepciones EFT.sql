@@ -16,23 +16,26 @@ END;
 --EXCEPCION USUARIO ADOPCION:
 DECLARE
 
-    v_estado gato.estado%TYPE;
-    e_gato_no_disponible EXCEPTION;
+    v_estado animales.estado%TYPE;
+    e_animal_no_disponible EXCEPTION;
 
 BEGIN
     SELECT estado
     INTO v_estado
-    FROM gato
-    WHERE id_gato = 4;
+    FROM animales
+    WHERE id_animal = 4;
 
     IF v_estado != 'DISPONIBLE' THEN
-        RAISE e_gato_no_disponible;
+        RAISE e_animal_no_disponible;
     END IF;
 
-    DBMS_OUTPUT.PUT_LINE('El gato puede ser adoptado.');
+    DBMS_OUTPUT.PUT_LINE('El animal puede ser adoptado.');
 
 EXCEPTION
-    WHEN e_gato_no_disponible THEN
-        DBMS_OUTPUT.PUT_LINE('ERROR: El gato no esta disponible para adopcion.');
+    WHEN e_animal_no_disponible THEN
+        RAISE_APPLICATION_ERROR(-20015,
+            'El animal no esta disponible para adopcion (estado: ' || v_estado || ')');
+    WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20010, 'No existe un animal con ese ID');
 END;
 /

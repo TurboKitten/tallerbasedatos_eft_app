@@ -498,9 +498,156 @@ function reiniciarDemo() {
   actualizarSesionUI();
 }
 
+/* ---------- Buscar animal por ID (RECORD en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarRecord(idAnimal) {
+  const salida = $('resultadoRecord');
+  const id = Number(idAnimal);
+
+  salida.classList.remove('consola-error');
+
+  if (!Number.isInteger(id) || id <= 0) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: el ID debe ser un número entero mayor que 0';
+    return;
+  }
+
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-record').disabled = true;
+
+  try {
+    const res = await fetch('/api/animales/' + id + '/record');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.join('\n');
+      log('Bloque RECORD EFT.sql con id_animal = ' + id + '  -- Oracle', data.lineas.join('\n'));
+    } else {
+      // Error lanzado por Oracle con RAISE_APPLICATION_ERROR
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque RECORD EFT.sql con id_animal = ' + id + '  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-record').disabled = false;
+  }
+}
+
+/* ---------- Tipos de cuidado (VARRAY en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarVarray() {
+  const salida = $('resultadoVarray');
+  salida.classList.remove('consola-error');
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-varray').disabled = true;
+
+  try {
+    const res = await fetch('/api/cuidados/varray');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.join('\n');
+      log('Bloque VARRAY EFT.sql  -- Oracle', data.lineas.join('\n'));
+    } else {
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque VARRAY EFT.sql  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-varray').disabled = false;
+  }
+}
+
+/* ---------- Cuidados por empleado (cursor complejo en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarCursor() {
+  const salida = $('resultadoCursor');
+  salida.classList.remove('consola-error');
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-cursor').disabled = true;
+
+  try {
+    const res = await fetch('/api/empleados/cursor');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.length
+        ? data.lineas.join('\n')
+        : 'No hay cuidados registrados por empleados';
+      log('Bloque Cursor Complejo + Loop Anidado EFT.sql  -- Oracle', salida.textContent);
+    } else {
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque Cursor Complejo + Loop Anidado EFT.sql  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-cursor').disabled = false;
+  }
+}
+
+/* ---------- Disponibilidad para adopcion (excepcion de usuario en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarDisponible(idAnimal) {
+  const salida = $('resultadoDisponible');
+  const id = Number(idAnimal);
+
+  salida.classList.remove('consola-error');
+
+  if (!Number.isInteger(id) || id <= 0) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: el ID debe ser un número entero mayor que 0';
+    return;
+  }
+
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-disponible').disabled = true;
+
+  try {
+    const res = await fetch('/api/animales/' + id + '/disponible');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.join('\n');
+      log('Bloque Excepciones EFT.sql con id_animal = ' + id + '  -- Oracle', data.lineas.join('\n'));
+    } else {
+      // Excepcion lanzada por Oracle con RAISE_APPLICATION_ERROR
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque Excepciones EFT.sql con id_animal = ' + id + '  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-disponible').disabled = false;
+  }
+}
+
 /* =====================================================
    EVENTOS
    ===================================================== */
+
+$('btn-varray').addEventListener('click', consultarVarray);
+$('btn-cursor').addEventListener('click', consultarCursor);
+
+$('formDisponible').addEventListener('submit', function (e) {
+  e.preventDefault();
+  consultarDisponible($('idDisponible').value);
+});
+
+$('formRecord').addEventListener('submit', function (e) {
+  e.preventDefault();
+  consultarRecord($('idAnimal').value);
+});
 
 $('formLogin').addEventListener('submit', function (e) {
   e.preventDefault();

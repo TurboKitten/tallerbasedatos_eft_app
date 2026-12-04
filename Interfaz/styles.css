@@ -403,6 +403,11 @@ code, pre { font-family: "Courier New", monospace; }
   font-size: 0.82rem;
 }
 
+.consola.consola-error {
+  color: #FF8A80;
+  font-weight: 700;
+}
+
 body.tema-alto-contraste .consola {
   background: #000000;
   color: #FFEB3B;
@@ -453,4 +458,8 @@ body.tema-alto-contraste .consola {
   .hero-refugio { padding: 36px 0; }
   .navbar-refugio .container { gap: 8px; }
   .brand-logo { font-size: 1.1rem; }
+}
+
+body.tema-alto-contraste .consola.consola-error {
+  color: #FF8A80;
 }
