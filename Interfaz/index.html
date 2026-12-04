@@ -162,6 +162,25 @@
         </div>
       </article>
 
+      <!-- Disponibilidad para adopcion (excepcion definida por usuario en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaDisponible">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-shield-check me-2"></i> Verificar disponibilidad para adopción</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Ingresa el ID de un animal. Oracle revisa su estado y, si no está disponible o no existe, lanza una excepción con el motivo.</p>
+          <form id="formDisponible" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-7">
+              <label for="idDisponible" class="form-label">ID del animal <span class="req">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                <input type="number" id="idDisponible" class="form-control" min="1" step="1" value="1" placeholder="Ej: 1">
+              </div>
+            </div>
+            <div class="col-md-5 d-grid"><button type="submit" class="btn btn-primary fw-bold" id="btn-disponible"><i class="bi bi-database me-1"></i> Verificar en Oracle</button></div>
+          </form>
+          <pre class="consola mt-3 mb-0" id="resultadoDisponible" style="min-height:0">// Ingresa un ID y presiona Verificar en Oracle</pre>
+        </div>
+      </article>
+
       <!-- Login compacto sobre la grilla -->
       <article class="card shadow-sm mb-4" id="paso1">
         <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">1</span> Iniciar sesión en Oracle</div>

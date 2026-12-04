@@ -9,6 +9,9 @@
        con el id que escribe el usuario.
    GET /api/cuidados/varray
        Ejecuta el bloque VARRAY de "SQL_Oracle/VARRAY EFT.sql".
+   GET /api/animales/:id/disponible
+       Ejecuta el bloque de excepcion de usuario de
+       "SQL_Oracle/Excepciones EFT.sql" con el id que escribe el usuario.
    GET /api/empleados/cursor
        Ejecuta el bloque de "SQL_Oracle/Cursor Complejo + Loop Anidado EFT.sql".
 
@@ -149,6 +152,34 @@ BEGIN
     END LOOP;
 END;`;
 
+// Excepcion definida por usuario: el mismo bloque de
+// "SQL_Oracle/Excepciones EFT.sql", pero el id llega como variable
+const BLOQUE_DISPONIBLE = `
+DECLARE
+
+    v_estado animales.estado%TYPE;
+    e_animal_no_disponible EXCEPTION;
+
+BEGIN
+    SELECT estado
+    INTO v_estado
+    FROM animales
+    WHERE id_animal = :id_animal;
+
+    IF v_estado != 'DISPONIBLE' THEN
+        RAISE e_animal_no_disponible;
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('El animal puede ser adoptado.');
+
+EXCEPTION
+    WHEN e_animal_no_disponible THEN
+        RAISE_APPLICATION_ERROR(-20015,
+            'El animal no esta disponible para adopcion (estado: ' || v_estado || ')');
+    WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20010, 'No existe un animal con ese ID');
+END;`;
+
 // Lee todas las líneas que el bloque dejó en DBMS_OUTPUT
 async function leerDbmsOutput(conn) {
   const lineas = [];
@@ -211,6 +242,21 @@ app.get('/api/animales/:id/record', async function (req, res) {
 app.get('/api/cuidados/varray', async function (req, res) {
   try {
     const lineas = await ejecutarBloque(BLOQUE_VARRAY);
+    res.json({ ok: true, lineas: lineas });
+  } catch (err) {
+    responderError(res, err);
+  }
+});
+
+// EXCEPCION DE USUARIO: ¿el animal puede ser adoptado?
+app.get('/api/animales/:id/disponible', async function (req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, error: 'El ID debe ser un número entero mayor que 0' });
+  }
+
+  try {
+    const lineas = await ejecutarBloque(BLOQUE_DISPONIBLE, { id_animal: id });
     res.json({ ok: true, lineas: lineas });
   } catch (err) {
     responderError(res, err);
