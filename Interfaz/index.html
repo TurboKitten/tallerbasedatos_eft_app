@@ -142,6 +142,26 @@
         </div>
       </article>
 
+      <!-- Tipos de cuidado (bloque VARRAY en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaCuidados">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-list-check me-2"></i> Tipos de cuidado</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Oracle ejecuta el bloque PL/SQL con <code>VARRAY</code> y devuelve la lista de cuidados que entrega el refugio.</p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-varray"><i class="bi bi-database me-1"></i> Ver tipos de cuidado</button>
+          <pre class="consola mt-3 mb-0" id="resultadoVarray" style="min-height:0">// Presiona Ver tipos de cuidado</pre>
+        </div>
+      </article>
+
+      <!-- Cuidados por empleado (cursor complejo + loop anidado en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaCursor">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-people me-2"></i> Cuidados por empleado</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Oracle ejecuta el bloque PL/SQL con <code>cursores con parámetros</code> y <code>loops anidados</code>: por cada empleado muestra los animales que atendió y los cuidados que les realizó.</p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-cursor"><i class="bi bi-database me-1"></i> Ver cuidados por empleado</button>
+          <pre class="consola mt-3 mb-0" id="resultadoCursor" style="min-height:0">// Presiona Ver cuidados por empleado</pre>
+        </div>
+      </article>
+
       <!-- Login compacto sobre la grilla -->
       <article class="card shadow-sm mb-4" id="paso1">
         <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">1</span> Iniciar sesión en Oracle</div>

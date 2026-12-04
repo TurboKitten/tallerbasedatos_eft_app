@@ -536,9 +536,70 @@ async function consultarRecord(idAnimal) {
   }
 }
 
+/* ---------- Tipos de cuidado (VARRAY en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarVarray() {
+  const salida = $('resultadoVarray');
+  salida.classList.remove('consola-error');
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-varray').disabled = true;
+
+  try {
+    const res = await fetch('/api/cuidados/varray');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.join('\n');
+      log('Bloque VARRAY EFT.sql  -- Oracle', data.lineas.join('\n'));
+    } else {
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque VARRAY EFT.sql  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-varray').disabled = false;
+  }
+}
+
+/* ---------- Cuidados por empleado (cursor complejo en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarCursor() {
+  const salida = $('resultadoCursor');
+  salida.classList.remove('consola-error');
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-cursor').disabled = true;
+
+  try {
+    const res = await fetch('/api/empleados/cursor');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.length
+        ? data.lineas.join('\n')
+        : 'No hay cuidados registrados por empleados';
+      log('Bloque Cursor Complejo + Loop Anidado EFT.sql  -- Oracle', salida.textContent);
+    } else {
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque Cursor Complejo + Loop Anidado EFT.sql  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-cursor').disabled = false;
+  }
+}
+
 /* =====================================================
    EVENTOS
    ===================================================== */
+
+$('btn-varray').addEventListener('click', consultarVarray);
+$('btn-cursor').addEventListener('click', consultarCursor);
 
 $('formRecord').addEventListener('submit', function (e) {
   e.preventDefault();

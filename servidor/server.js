@@ -3,11 +3,16 @@
    - Entrega la interfaz (carpeta Interfaz) en http://localhost:3000
    - Expone una API que ejecuta los bloques PL/SQL en Oracle
 
-   Endpoint actual:
+   Endpoints:
    GET /api/animales/:id/record
        Ejecuta el bloque RECORD de "SQL_Oracle/RECORD EFT.sql"
-       con el id que escribe el usuario, y devuelve las líneas
-       que el bloque imprime con DBMS_OUTPUT.
+       con el id que escribe el usuario.
+   GET /api/cuidados/varray
+       Ejecuta el bloque VARRAY de "SQL_Oracle/VARRAY EFT.sql".
+   GET /api/empleados/cursor
+       Ejecuta el bloque de "SQL_Oracle/Cursor Complejo + Loop Anidado EFT.sql".
+
+   Ambos devuelven las líneas que el bloque imprime con DBMS_OUTPUT.
    ===================================================== */
 
 require('dotenv').config();
@@ -60,6 +65,90 @@ EXCEPTION
         RAISE_APPLICATION_ERROR(-20010, 'No existe un animal con ese ID');
 END;`;
 
+// Bloque VARRAY: el mismo de "SQL_Oracle/VARRAY EFT.sql"
+const BLOQUE_VARRAY = `
+DECLARE
+    TYPE tipos_cuidado IS VARRAY(10) OF VARCHAR2(50);
+    v_cuidados tipos_cuidado := tipos_cuidado(
+        'Alimentacion',
+        'Limpieza',
+        'Control veterinario',
+        'Tratamiento',
+        'Vacunacion',
+        'Desparasitacion',
+        'Esterilizacion',
+        'Bano medicado',
+        'Corte de unas',
+        'Dieta especial'
+    );
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('TIPOS DE CUIDADO');
+    FOR i IN 1..v_cuidados.COUNT LOOP
+        DBMS_OUTPUT.PUT_LINE(
+            i || '. ' || v_cuidados(i)
+        );
+    END LOOP;
+END;`;
+
+// Cursor complejo + loop anidado: el mismo de
+// "SQL_Oracle/Cursor Complejo + Loop Anidado EFT.sql"
+const BLOQUE_CURSOR = `
+DECLARE
+    --cursor principal
+    CURSOR c_empleados IS
+        SELECT
+            rut_empleado,
+            nombre,
+            apellido
+        FROM empleado
+        ORDER BY rut_empleado;
+
+
+    --cursor parametrizado: animales atendidos por empleado
+    CURSOR c_animales_empleado (p_rut_empleado NUMBER) IS
+        SELECT DISTINCT
+            a.id_animal,
+            a.nombre,
+            a.animal
+        FROM animales a
+        INNER JOIN atencion at
+            ON a.id_animal = at.id_animal
+        WHERE at.rut_empleado = p_rut_empleado
+        ORDER BY a.id_animal;
+
+
+    -- cursor parametrizado: cuidados de un animal realizados por un empleado específico
+    CURSOR c_cuidados (p_rut_empleado NUMBER, p_id_animal NUMBER) IS
+        SELECT
+            t.nombre AS tipo_cuidado,
+            at.fecha AS fecha_cuidado,
+            at.observaciones
+        FROM atencion at
+        INNER JOIN tipo_cuidado t
+            ON at.id_cuidado = t.id_cuidado
+        WHERE at.rut_empleado = p_rut_empleado
+        AND at.id_animal = p_id_animal
+        ORDER BY at.fecha;
+
+BEGIN
+    -- LOOP 1: empleados
+    FOR empleado_reg IN c_empleados LOOP
+        DBMS_OUTPUT.PUT_LINE('EMPLEADO: ' || empleado_reg.nombre || ' ' || empleado_reg.apellido);
+        DBMS_OUTPUT.PUT_LINE('--------------------------');
+        -- LOOP 2: animales atendidos por el empleado
+        FOR animal_reg IN c_animales_empleado(empleado_reg.rut_empleado) LOOP
+            DBMS_OUTPUT.PUT_LINE('  ANIMAL: ' || animal_reg.nombre || ' (' || animal_reg.animal || ')');
+            -- LOOP 3: cuidados del animal
+            FOR cuidado_reg IN c_cuidados(
+                empleado_reg.rut_empleado,
+                animal_reg.id_animal
+            ) LOOP
+                DBMS_OUTPUT.PUT_LINE('      - ' || cuidado_reg.tipo_cuidado || ' | ' || TO_CHAR(cuidado_reg.fecha_cuidado, 'DD-MM-YYYY'));
+            END LOOP;
+        END LOOP;
+    END LOOP;
+END;`;
+
 // Lee todas las líneas que el bloque dejó en DBMS_OUTPUT
 async function leerDbmsOutput(conn) {
   const lineas = [];
@@ -79,29 +168,62 @@ async function leerDbmsOutput(conn) {
   return lineas;
 }
 
+// Ejecuta un bloque PL/SQL y devuelve sus líneas de DBMS_OUTPUT
+async function ejecutarBloque(bloque, binds) {
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    await conn.execute(`BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`);
+    await conn.execute(bloque, binds || {});
+    return await leerDbmsOutput(conn);
+  } finally {
+    if (conn) await conn.close();
+  }
+}
+
+// Responde el error a la página
+function responderError(res, err) {
+  console.error(err);
+  // Errores definidos por nosotros (-20000 a -20999): se muestra el mensaje
+  if (err.errorNum >= 20000 && err.errorNum <= 20999) {
+    const mensaje = err.message.replace(/^ORA-\d+:\s*/, '').split('\n')[0];
+    return res.status(400).json({ ok: false, error: mensaje });
+  }
+  res.status(500).json({ ok: false, error: 'No se pudo consultar Oracle' });
+}
+
+// RECORD: información de un animal por su ID
 app.get('/api/animales/:id/record', async function (req, res) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ ok: false, error: 'El ID debe ser un número entero mayor que 0' });
   }
 
-  let conn;
   try {
-    conn = await oracledb.getConnection(configOracle);
-    await conn.execute(`BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`);
-    await conn.execute(BLOQUE_RECORD, { id_animal: id });
-    const lineas = await leerDbmsOutput(conn);
+    const lineas = await ejecutarBloque(BLOQUE_RECORD, { id_animal: id });
     res.json({ ok: true, lineas: lineas });
   } catch (err) {
-    console.error(err);
-    // Errores definidos por nosotros (-20000 a -20999): se muestra el mensaje
-    if (err.errorNum >= 20000 && err.errorNum <= 20999) {
-      const mensaje = err.message.replace(/^ORA-\d+:\s*/, '').split('\n')[0];
-      return res.status(400).json({ ok: false, error: mensaje });
-    }
-    res.status(500).json({ ok: false, error: 'No se pudo consultar Oracle' });
-  } finally {
-    if (conn) await conn.close();
+    responderError(res, err);
+  }
+});
+
+// VARRAY: tipos de cuidado
+app.get('/api/cuidados/varray', async function (req, res) {
+  try {
+    const lineas = await ejecutarBloque(BLOQUE_VARRAY);
+    res.json({ ok: true, lineas: lineas });
+  } catch (err) {
+    responderError(res, err);
+  }
+});
+
+// CURSOR COMPLEJO + LOOP ANIDADO: cuidados realizados por cada empleado
+app.get('/api/empleados/cursor', async function (req, res) {
+  try {
+    const lineas = await ejecutarBloque(BLOQUE_CURSOR);
+    res.json({ ok: true, lineas: lineas });
+  } catch (err) {
+    responderError(res, err);
   }
 });
 

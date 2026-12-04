@@ -31,3 +31,4 @@ Servidor en Node.js (Express) que entrega la interfaz y ejecuta los bloques PL/S
 | Método | Ruta | Qué hace |
 |---|---|---|
 | GET | `/api/animales/:id/record` | Ejecuta el bloque de `RECORD EFT.sql` con el ID indicado y devuelve las líneas de `DBMS_OUTPUT` |
+| GET | `/api/cuidados/varray` | Ejecuta el bloque de `VARRAY EFT.sql` y devuelve las líneas de `DBMS_OUTPUT` |

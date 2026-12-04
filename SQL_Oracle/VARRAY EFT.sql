@@ -1,12 +1,17 @@
 --VARRAY
 DECLARE
-    TYPE tipos_cuidado IS VARRAY(5) OF VARCHAR2(50);
+    TYPE tipos_cuidado IS VARRAY(10) OF VARCHAR2(50);
     v_cuidados tipos_cuidado := tipos_cuidado(
         'Alimentacion',
         'Limpieza',
         'Control veterinario',
         'Tratamiento',
-        'Vacunacion'
+        'Vacunacion',
+        'Desparasitacion',
+        'Esterilizacion',
+        'Bano medicado',
+        'Corte de unas',
+        'Dieta especial'
     );
 BEGIN
     DBMS_OUTPUT.PUT_LINE('TIPOS DE CUIDADO');
