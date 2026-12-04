@@ -123,6 +123,25 @@
         </div>
       </div>
 
+      <!-- Consulta de un animal por ID (bloque RECORD en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaAnimal">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-search me-2"></i> Buscar animal por ID</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Ingresa el ID de un animal. Oracle ejecuta el bloque PL/SQL con <code>RECORD</code> y devuelve su información.</p>
+          <form id="formRecord" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-7">
+              <label for="idAnimal" class="form-label">ID del animal <span class="req">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                <input type="number" id="idAnimal" class="form-control" min="1" step="1" value="1" placeholder="Ej: 1">
+              </div>
+            </div>
+            <div class="col-md-5 d-grid"><button type="submit" class="btn btn-primary fw-bold" id="btn-record"><i class="bi bi-database me-1"></i> Consultar Oracle</button></div>
+          </form>
+          <pre class="consola mt-3 mb-0" id="resultadoRecord" style="min-height:0">// Ingresa un ID y presiona Consultar Oracle</pre>
+        </div>
+      </article>
+
       <!-- Login compacto sobre la grilla -->
       <article class="card shadow-sm mb-4" id="paso1">
         <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">1</span> Iniciar sesión en Oracle</div>

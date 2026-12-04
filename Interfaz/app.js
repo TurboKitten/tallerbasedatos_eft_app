@@ -498,9 +498,52 @@ function reiniciarDemo() {
   actualizarSesionUI();
 }
 
+/* ---------- Buscar animal por ID (RECORD en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarRecord(idAnimal) {
+  const salida = $('resultadoRecord');
+  const id = Number(idAnimal);
+
+  salida.classList.remove('consola-error');
+
+  if (!Number.isInteger(id) || id <= 0) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: el ID debe ser un número entero mayor que 0';
+    return;
+  }
+
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-record').disabled = true;
+
+  try {
+    const res = await fetch('/api/animales/' + id + '/record');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.lineas.join('\n');
+      log('Bloque RECORD EFT.sql con id_animal = ' + id + '  -- Oracle', data.lineas.join('\n'));
+    } else {
+      // Error lanzado por Oracle con RAISE_APPLICATION_ERROR
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('Bloque RECORD EFT.sql con id_animal = ' + id + '  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-record').disabled = false;
+  }
+}
+
 /* =====================================================
    EVENTOS
    ===================================================== */
+
+$('formRecord').addEventListener('submit', function (e) {
+  e.preventDefault();
+  consultarRecord($('idAnimal').value);
+});
 
 $('formLogin').addEventListener('submit', function (e) {
   e.preventDefault();
