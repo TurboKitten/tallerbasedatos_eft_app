@@ -632,9 +632,323 @@ async function consultarDisponible(idAnimal) {
   }
 }
 
+/* ---------- Tarifa de adopcion (funcion con parametros en Oracle) ---------- */
+// Formato de pesos chilenos: 30240 -> $30.240
+const CLP = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
+
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarTarifa(idAnimal) {
+  const salida = $('resultadoTarifa');
+  const id = Number(idAnimal);
+
+  salida.classList.remove('consola-error');
+
+  if (!Number.isInteger(id) || id <= 0) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: el ID debe ser un número entero mayor que 0';
+    return;
+  }
+
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-tarifa').disabled = true;
+
+  try {
+    const res = await fetch('/api/animales/' + id + '/tarifa');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = 'Tarifa de adopcion del animal ' + data.id_animal + ': ' +
+        CLP.format(data.tarifa);
+      log('SELECT fn_tarifa_adopcion(' + id + ') FROM dual;  -- Oracle', salida.textContent);
+    } else {
+      // Error lanzado por la funcion con RAISE_APPLICATION_ERROR
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('SELECT fn_tarifa_adopcion(' + id + ') FROM dual;  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-tarifa').disabled = false;
+  }
+}
+
+/* ---------- Resumen del refugio (funcion sin parametros en Oracle) ---------- */
+// Esta consulta es real: la ejecuta el servidor (carpeta servidor)
+async function consultarResumen() {
+  const salida = $('resultadoResumen');
+  salida.classList.remove('consola-error');
+  salida.textContent = 'Consultando Oracle...';
+  $('btn-resumen').disabled = true;
+
+  try {
+    const res = await fetch('/api/refugio/resumen');
+    const data = await res.json();
+    if (data.ok) {
+      salida.textContent = data.resumen;
+      log('SELECT fn_resumen_refugio FROM dual;  -- Oracle', data.resumen);
+    } else {
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('SELECT fn_resumen_refugio FROM dual;  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-resumen').disabled = false;
+  }
+}
+
+/* ---------- PACKAGE pkg_compras: registrar compra de alimentos ---------- */
+let ALIMENTOS = [];          // catalogo que viene de Oracle
+let lineasCompra = [];       // lineas que el usuario va agregando
+
+// Carga la lista de alimentos desde Oracle para el selector
+async function cargarAlimentos() {
+  const sel = $('compraAlimento');
+  try {
+    const res = await fetch('/api/alimentos');
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    ALIMENTOS = data.alimentos;
+    sel.innerHTML = '<option value="">Elige un alimento</option>' +
+      ALIMENTOS.map(function (a) {
+        return '<option value="' + a.ID_ALIMENTO + '">' + esc(a.NOMBRE) + ' (' + CLP.format(a.PRECIO) + ')</option>';
+      }).join('');
+  } catch (err) {
+    sel.innerHTML = '<option value="">No se pudieron cargar los alimentos</option>';
+  }
+}
+
+// Mensaje verde (compra registrada) o rojo (error) dentro de la caja
+function mensajeCompra(tipo, texto) {
+  $('alertaCompra').innerHTML =
+    '<div class="alert alert-' + tipo + ' mb-0 fw-semibold" role="alert">' +
+    '<i class="bi ' + (tipo === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill') + ' me-2"></i>' +
+    esc(texto) + '</div>';
+}
+
+// Dibuja la tabla con las lineas de la compra
+function dibujarLineasCompra() {
+  const cuerpo = $('lineasCompra');
+  if (lineasCompra.length === 0) {
+    cuerpo.innerHTML = '<tr><td colspan="3" class="text-muted">Todavía no hay alimentos en la compra</td></tr>';
+  } else {
+    cuerpo.innerHTML = lineasCompra.map(function (l, i) {
+      return '<tr><td>' + esc(l.nombre) + '</td><td>' + l.cantidad + '</td>' +
+        '<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-quitar="' + i + '" aria-label="Quitar ' + esc(l.nombre) + '">' +
+        '<i class="bi bi-x-lg"></i></button></td></tr>';
+    }).join('');
+  }
+  $('btn-registrar-compra').disabled = lineasCompra.length === 0;
+}
+
+// Boton "Agregar a la compra": solo agrega la linea a la lista (aun no va a Oracle)
+function agregarLineaCompra() {
+  const idAlimento = Number($('compraAlimento').value);
+  const cantidad = Number($('compraCantidad').value);
+  const alimento = ALIMENTOS.find(function (a) { return a.ID_ALIMENTO === idAlimento; });
+
+  $('alertaCompra').innerHTML = '';
+
+  if (!alimento) {
+    mensajeCompra('danger', 'Elige un alimento de la lista');
+    return;
+  }
+  // La cantidad valida (mayor a 0) la revisa el package: error -20001
+  if (!Number.isInteger(cantidad)) {
+    mensajeCompra('danger', 'La cantidad debe ser un número entero');
+    return;
+  }
+
+  lineasCompra.push({ id_alimento: idAlimento, nombre: alimento.NOMBRE, cantidad: cantidad });
+  dibujarLineasCompra();
+}
+
+// Boton "Registrar compra": envia todas las lineas a Oracle
+async function registrarCompra() {
+  const salida = $('resultadoCompra');
+  salida.classList.remove('consola-error');
+  $('alertaCompra').innerHTML = '';
+  salida.textContent = 'Registrando la compra en Oracle...';
+  $('btn-registrar-compra').disabled = true;
+
+  try {
+    const res = await fetch('/api/compras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lineas: lineasCompra.map(function (l) {
+          return { id_alimento: l.id_alimento, cantidad: l.cantidad };
+        })
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      mensajeCompra('success', 'Compra N° ' + data.id_compra + ' registrada. Total: ' + CLP.format(data.total));
+      salida.textContent =
+        'pkg_compras.sp_crear_compra -> compra N° ' + data.id_compra + '\n' +
+        'pkg_compras.sp_agregar_alimento por cada linea:\n' +
+        data.lineas.join('\n') + '\n' +
+        '-----------------------------------------\n' +
+        'Total calculado por el trigger trg_total_compra: ' + CLP.format(data.total);
+      log('pkg_compras.sp_crear_compra + sp_agregar_alimento (x' + lineasCompra.length + ');  COMMIT;  -- Oracle',
+          salida.textContent);
+      lineasCompra = [];
+      dibujarLineasCompra();
+    } else {
+      // Error lanzado por el package (-20001, -20002) o por Oracle
+      mensajeCompra('danger', 'No se pudo registrar la compra: ' + data.error);
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error + '\nSe hizo ROLLBACK: la compra no quedó guardada.';
+      log('pkg_compras.sp_crear_compra + sp_agregar_alimento;  ROLLBACK;  -- Oracle', 'ERROR: ' + data.error);
+      $('btn-registrar-compra').disabled = false;
+    }
+  } catch (err) {
+    mensajeCompra('danger', 'No se pudo registrar la compra: no hay conexión con el servidor');
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+    $('btn-registrar-compra').disabled = false;
+  }
+}
+
+/* ---------- Registrar adopcion (procedimiento con parametros en Oracle) ---------- */
+// Mensaje verde (adopcion registrada) o rojo (error) dentro de la caja
+function mensajeAdopcion(tipo, texto) {
+  $('alertaAdopcion').innerHTML =
+    '<div class="alert alert-' + tipo + ' mb-0 fw-semibold" role="alert">' +
+    '<i class="bi ' + (tipo === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill') + ' me-2"></i>' +
+    esc(texto) + '</div>';
+}
+
+// Esta operacion es real: guarda la adopcion en Oracle (carpeta servidor)
+async function registrarAdopcion(idAnimal, nombre, telefono) {
+  const salida = $('resultadoAdopcion');
+  const id = Number(idAnimal);
+
+  salida.classList.remove('consola-error');
+  $('alertaAdopcion').innerHTML = '';
+
+  if (!Number.isInteger(id) || id <= 0) {
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: el ID debe ser un número entero mayor que 0';
+    mensajeAdopcion('danger', 'No se pudo registrar la adopción: el ID debe ser un número entero mayor que 0');
+    return;
+  }
+
+  // El nombre y el telefono los valida el procedimiento (errores -20013 y -20014)
+  salida.textContent = 'Registrando la adopción en Oracle...';
+  $('btn-adopcion').disabled = true;
+
+  try {
+    const res = await fetch('/api/adopciones', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_animal: id,
+        nombre_adoptante: nombre.trim(),
+        telefono_adoptante: telefono.trim()
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      mensajeAdopcion('success', 'Adopción N° ' + data.id_adopcion + ' registrada correctamente');
+      salida.textContent = data.lineas.join('\n');
+      log('sp_registrar_adopcion(' + id + ', \'' + nombre.trim() + '\', \'' + telefono.trim() +
+          '\', :id_adopcion);  COMMIT;  -- Oracle', 'Adopción N° ' + data.id_adopcion + ' registrada');
+      $('formAdopcion').reset();
+    } else {
+      // Error lanzado por el procedimiento con RAISE_APPLICATION_ERROR
+      mensajeAdopcion('danger', 'No se pudo registrar la adopción: ' + data.error);
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('sp_registrar_adopcion(' + id + ', ...)  ROLLBACK;  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    mensajeAdopcion('danger', 'No se pudo registrar la adopción: no hay conexión con el servidor');
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-adopcion').disabled = false;
+  }
+}
+
+/* ---------- Actualizar estados (procedimiento sin parametros en Oracle) ---------- */
+// Mensaje verde (actualizacion completada) o rojo (error) dentro de la caja
+function mensajeEstados(tipo, texto) {
+  $('alertaEstados').innerHTML =
+    '<div class="alert alert-' + tipo + ' mb-0 fw-semibold" role="alert">' +
+    '<i class="bi ' + (tipo === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill') + ' me-2"></i>' +
+    esc(texto) + '</div>';
+}
+
+// Esta operacion es real: cambia estados en Oracle (carpeta servidor)
+async function actualizarEstados() {
+  const salida = $('resultadoEstados');
+  salida.classList.remove('consola-error');
+  $('alertaEstados').innerHTML = '';
+  salida.textContent = 'Actualizando estados en Oracle...';
+  $('btn-estados').disabled = true;
+
+  try {
+    const res = await fetch('/api/estados/actualizar', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      mensajeEstados('success', 'Actualización de estados completada');
+      salida.textContent = data.lineas.join('\n');
+      log('sp_actualizar_estados_sistema;  COMMIT;  -- Oracle', data.lineas.join('\n'));
+    } else {
+      // Error lanzado por el procedimiento o por un trigger
+      mensajeEstados('danger', 'No se pudieron actualizar los estados: ' + data.error);
+      salida.classList.add('consola-error');
+      salida.textContent = 'ERROR: ' + data.error;
+      log('sp_actualizar_estados_sistema;  ROLLBACK;  -- Oracle', 'ERROR: ' + data.error);
+    }
+  } catch (err) {
+    mensajeEstados('danger', 'No se pudieron actualizar los estados: no hay conexión con el servidor');
+    salida.classList.add('consola-error');
+    salida.textContent = 'ERROR: no se pudo conectar con el servidor.\n' +
+      'Inicia la app con "npm start" en la carpeta servidor y abre http://localhost:3000';
+  } finally {
+    $('btn-estados').disabled = false;
+  }
+}
+
 /* =====================================================
    EVENTOS
    ===================================================== */
+
+$('btn-estados').addEventListener('click', actualizarEstados);
+$('btn-resumen').addEventListener('click', consultarResumen);
+
+// pkg_compras
+$('formLineaCompra').addEventListener('submit', function (e) {
+  e.preventDefault();
+  agregarLineaCompra();
+});
+$('lineasCompra').addEventListener('click', function (e) {
+  const btn = e.target.closest('[data-quitar]');
+  if (!btn) return;
+  lineasCompra.splice(Number(btn.dataset.quitar), 1);
+  dibujarLineasCompra();
+});
+$('btn-registrar-compra').addEventListener('click', registrarCompra);
+cargarAlimentos();
+
+$('formTarifa').addEventListener('submit', function (e) {
+  e.preventDefault();
+  consultarTarifa($('idTarifa').value);
+});
+
+$('formAdopcion').addEventListener('submit', function (e) {
+  e.preventDefault();
+  registrarAdopcion($('adopIdAnimal').value, $('adopNombre').value, $('adopTelefono').value);
+});
 
 $('btn-varray').addEventListener('click', consultarVarray);
 $('btn-cursor').addEventListener('click', consultarCursor);
