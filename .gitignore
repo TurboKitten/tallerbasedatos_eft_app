@@ -5,3 +5,13 @@
 **/*Guia*.md
 GUIA*.md
 Guia*.md
+
+# Dependencias de Node (se instalan con npm install)
+node_modules/
+
+# Variables de entorno: usuario y contrasena de Oracle
+.env
+**/.env
+
+# package-lock.json vacio que se creo en la raiz por error
+/package-lock.json
