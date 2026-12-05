@@ -181,6 +181,124 @@
         </div>
       </article>
 
+      <!-- Registrar adopcion (procedimiento almacenado con parametros en Oracle) -->
+      <article class="card shadow-sm mb-4" id="registrarAdopcion">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-house-heart me-2"></i> Registrar adopción</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Oracle ejecuta el procedimiento <code>sp_registrar_adopcion</code>: valida los datos, calcula la tarifa y, si todo está bien, guarda la adopción y entrega la ficha. <strong>La adopción queda guardada en la base de datos.</strong></p>
+          <form id="formAdopcion" class="row g-3 align-items-start" novalidate>
+            <div class="col-md-2">
+              <label for="adopIdAnimal" class="form-label">ID animal <span class="req">*</span></label>
+              <input type="number" id="adopIdAnimal" class="form-control" min="1" step="1" placeholder="Ej: 1">
+            </div>
+            <div class="col-md-4">
+              <label for="adopNombre" class="form-label">Nombre del adoptante <span class="req">*</span></label>
+              <input type="text" id="adopNombre" class="form-control" placeholder="Ej: Juan Perez">
+              <div class="form-text">Entre 3 y 100 caracteres</div>
+            </div>
+            <div class="col-md-3">
+              <label for="adopTelefono" class="form-label">Teléfono <span class="req">*</span></label>
+              <input type="text" id="adopTelefono" class="form-control" placeholder="Ej: 912345678">
+              <div class="form-text">9 dígitos, sin espacios ni +56</div>
+            </div>
+            <div class="col-md-3 d-grid"><label class="form-label invisible">Registrar</label><button type="submit" class="btn btn-primary fw-bold" id="btn-adopcion"><i class="bi bi-database me-1"></i> Registrar en Oracle</button></div>
+          </form>
+          <div id="alertaAdopcion" class="mt-3" aria-live="polite"></div>
+          <pre class="consola mt-3 mb-0" id="resultadoAdopcion" style="min-height:0">// Completa los datos y presiona Registrar en Oracle</pre>
+        </div>
+      </article>
+
+      <!-- Actualizar estados (procedimiento almacenado sin parametros en Oracle) -->
+      <article class="card shadow-sm mb-4" id="actualizarEstados">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-arrow-repeat me-2"></i> Actualizar estados de los animales</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Oracle ejecuta el procedimiento <code>sp_actualizar_estados_sistema</code>: revisa a todos los animales, cambia los estados que corresponden, avisa los controles pendientes y muestra el resumen del refugio. <strong>Los cambios de estado quedan guardados en la base de datos.</strong></p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-estados"><i class="bi bi-database me-1"></i> Actualizar estados en Oracle</button>
+          <div id="alertaEstados" class="mt-3" aria-live="polite"></div>
+          <pre class="consola mt-3 mb-0" id="resultadoEstados" style="min-height:0">// Presiona Actualizar estados en Oracle</pre>
+        </div>
+      </article>
+
+      <!-- Tarifa de adopcion (funcion almacenada con parametros en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaTarifa">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-cash-coin me-2"></i> Calcular tarifa de adopción</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Ingresa el ID de un animal. Oracle ejecuta la función <code>fn_tarifa_adopcion</code>, que calcula la tarifa según el tipo de animal, lo invertido en sus atenciones, su edad y el tiempo que lleva en el refugio.</p>
+          <form id="formTarifa" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-7">
+              <label for="idTarifa" class="form-label">ID del animal <span class="req">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                <input type="number" id="idTarifa" class="form-control" min="1" step="1" value="1" placeholder="Ej: 1">
+              </div>
+            </div>
+            <div class="col-md-5 d-grid"><button type="submit" class="btn btn-primary fw-bold" id="btn-tarifa"><i class="bi bi-database me-1"></i> Calcular en Oracle</button></div>
+          </form>
+          <pre class="consola mt-3 mb-0" id="resultadoTarifa" style="min-height:0">// Ingresa un ID y presiona Calcular en Oracle</pre>
+        </div>
+      </article>
+
+      <!-- Resumen del refugio (funcion almacenada sin parametros en Oracle) -->
+      <article class="card shadow-sm mb-4" id="consultaResumen">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-clipboard-data me-2"></i> Resumen del refugio</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Oracle ejecuta la función <code>fn_resumen_refugio</code>, que no recibe parámetros: cuenta los animales por estado, suma lo invertido y lo recaudado en adopciones, y avisa si el refugio está saturado.</p>
+          <button type="button" class="btn btn-primary fw-bold" id="btn-resumen"><i class="bi bi-database me-1"></i> Ver resumen del refugio</button>
+          <pre class="consola mt-3 mb-0" id="resultadoResumen" style="min-height:0">// Presiona Ver resumen del refugio</pre>
+        </div>
+      </article>
+
+      <!-- ===================== PACKAGE pkg_compras ===================== -->
+      <div class="mt-5 mb-3" id="grupoPkgCompras">
+        <h2 class="h4 fw-bold mb-1"><i class="bi bi-box-seam-fill text-primary me-2"></i>Package <code>pkg_compras</code></h2>
+        <p class="text-muted mb-0">Gestión de las compras de alimentos del refugio. Las cajas de esta sección usan los elementos públicos del package.</p>
+      </div>
+
+      <!-- Registrar compra (pkg_compras.sp_crear_compra + sp_agregar_alimento + trigger) -->
+      <article class="card shadow-sm mb-4" id="registrarCompra">
+        <div class="card-header bg-primary text-white fw-bold"><i class="bi bi-cart-plus me-2"></i> Registrar compra de alimentos</div>
+        <div class="card-body">
+          <div class="alert alert-light border small mb-3">
+            <p class="fw-bold mb-2">Así funciona la compra en Oracle:</p>
+            <ol class="mb-0 ps-3">
+              <li>El servidor llama a <code>pkg_compras.sp_crear_compra</code>, que crea la compra con total $0.</li>
+              <li>Después llama a <code>pkg_compras.sp_agregar_alimento</code> una vez por cada línea de la compra, con el precio de lista del alimento.</li>
+              <li>El total <strong>no lo calcula la página ni el package</strong>: lo calcula el trigger <code>trg_total_compra</code>, que suma cada línea al total de la compra cuando se agrega.</li>
+            </ol>
+          </div>
+
+          <form id="formLineaCompra" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-6">
+              <label for="compraAlimento" class="form-label">Alimento <span class="req">*</span></label>
+              <select id="compraAlimento" class="form-select">
+                <option value="">Cargando alimentos...</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="compraCantidad" class="form-label">Cantidad <span class="req">*</span></label>
+              <input type="number" id="compraCantidad" class="form-control" step="1" value="1">
+            </div>
+            <div class="col-md-3 d-grid"><button type="submit" class="btn btn-outline-primary fw-bold" id="btn-agregar-linea"><i class="bi bi-plus-lg me-1"></i> Agregar a la compra</button></div>
+          </form>
+
+          <div class="table-responsive mt-3">
+            <table class="table table-custom mb-0">
+              <thead><tr><th scope="col">Alimento</th><th scope="col">Cantidad</th><th scope="col" class="text-end">Quitar</th></tr></thead>
+              <tbody id="lineasCompra">
+                <tr><td colspan="3" class="text-muted">Todavía no hay alimentos en la compra</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-grid d-md-flex justify-content-md-end mt-3">
+            <button type="button" class="btn btn-primary fw-bold" id="btn-registrar-compra" disabled><i class="bi bi-database me-1"></i> Registrar compra</button>
+          </div>
+
+          <div id="alertaCompra" class="mt-3" aria-live="polite"></div>
+          <pre class="consola mt-3 mb-0" id="resultadoCompra" style="min-height:0">// Agrega alimentos y presiona Registrar compra</pre>
+        </div>
+      </article>
+
       <!-- Login compacto sobre la grilla -->
       <article class="card shadow-sm mb-4" id="paso1">
         <div class="card-header bg-primary text-white fw-bold"><span class="badge bg-light text-dark me-2">1</span> Iniciar sesión en Oracle</div>

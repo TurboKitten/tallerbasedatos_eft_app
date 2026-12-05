@@ -91,6 +91,26 @@ END;
 /
 -- esperado: -20010 El animal 999 no existe
 
+DECLARE
+  v_id NUMBER;
+BEGIN
+  sp_registrar_adopcion(2, 'Al', '912345678', v_id);   -- nombre muy corto
+EXCEPTION
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('Esperado: ' || SQLERRM);
+END;
+/
+-- esperado: -20016 El nombre del adoptante debe tener entre 3 y 100 caracteres
+
+DECLARE
+  v_id NUMBER;
+BEGIN
+  sp_registrar_adopcion(2, 'Raul Soto', '9123', v_id);   -- telefono con 4 digitos
+EXCEPTION
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('Esperado: ' || SQLERRM);
+END;
+/
+-- esperado: -20017 El telefono del adoptante debe tener exactamente 9 digitos numericos
+
 -- =====================================================
 -- 3. PROCEDIMIENTO SIN PARAMETROS: actualizacion masiva
 -- =====================================================
@@ -307,6 +327,35 @@ EXCEPTION
 END;
 /
 -- esperado: -20023 Nala ya fue adoptado y no puede recibir atenciones
+
+-- 6.3b Atencion realizada por un empleado (sin veterinario)
+--      Camila Soto (12345678) hace la limpieza de Simba
+BEGIN
+  pkg_salud.sp_registrar_atencion(3, 4, NULL, 12345678);
+  COMMIT;
+END;
+/
+SELECT id_atencion, id_animal, id_cuidado, id_veterinario, rut_empleado
+FROM atencion
+WHERE id_animal = 3
+ORDER BY id_atencion;
+-- esperado: la ultima atencion de Simba con rut_empleado 12345678
+
+BEGIN
+  pkg_salud.sp_registrar_atencion(3, 4, NULL, NULL);  -- sin responsable
+EXCEPTION
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('Esperado: ' || SQLERRM);
+END;
+/
+-- esperado: -20024 La atencion debe tener un veterinario o un empleado responsable
+
+BEGIN
+  pkg_salud.sp_registrar_atencion(3, 4, NULL, 99999999);  -- empleado inexistente
+EXCEPTION
+  WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('Esperado: ' || SQLERRM);
+END;
+/
+-- esperado: -20025 El empleado 99999999 no existe
 
 -- 6.4 Funcion PUBLICA del package usada en sentencia SQL
 SELECT nombre,

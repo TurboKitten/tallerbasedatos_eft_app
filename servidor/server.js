@@ -14,6 +14,24 @@
        "SQL_Oracle/Excepciones EFT.sql" con el id que escribe el usuario.
    GET /api/empleados/cursor
        Ejecuta el bloque de "SQL_Oracle/Cursor Complejo + Loop Anidado EFT.sql".
+   GET /api/animales/:id/tarifa
+       Llama a la funcion almacenada fn_tarifa_adopcion
+       (01_funciones_EFT.sql) y devuelve el valor que retorna.
+   GET /api/refugio/resumen
+       Llama a la funcion almacenada sin parametros fn_resumen_refugio
+       (01_funciones_EFT.sql) y devuelve el texto que retorna.
+   GET /api/alimentos
+       Lista de alimentos (para elegir en la compra).
+   POST /api/compras
+       Usa el package pkg_compras: sp_crear_compra y luego
+       sp_agregar_alimento por cada linea. El total lo calcula
+       el trigger trg_total_compra.
+   POST /api/adopciones
+       Llama al procedimiento almacenado sp_registrar_adopcion
+       (02_procedimientos_EFT.sql) y confirma la adopcion con COMMIT.
+   POST /api/estados/actualizar
+       Llama al procedimiento almacenado sp_actualizar_estados_sistema
+       (02_procedimientos_EFT.sql) y confirma los cambios con COMMIT.
 
    Ambos devuelven las líneas que el bloque imprime con DBMS_OUTPUT.
    ===================================================== */
@@ -26,6 +44,9 @@ const oracledb = require('oracledb');
 
 const app = express();
 const PUERTO = process.env.PORT || 3000;
+
+// Permite leer los datos que la pagina envia en formato JSON
+app.use(express.json());
 
 const configOracle = {
   user: process.env.ORACLE_USER,
@@ -273,8 +294,194 @@ app.get('/api/empleados/cursor', async function (req, res) {
   }
 });
 
+// FUNCION CON PARAMETROS: tarifa de adopcion de un animal
+// Una funcion devuelve un valor, por eso se llama dentro de un SELECT
+// (FROM dual) y no se lee DBMS_OUTPUT.
+app.get('/api/animales/:id/tarifa', async function (req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, error: 'El ID debe ser un número entero mayor que 0' });
+  }
+
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    const resultado = await conn.execute(
+      `SELECT fn_tarifa_adopcion(:id_animal) AS tarifa FROM dual`,
+      { id_animal: id },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+    res.json({ ok: true, id_animal: id, tarifa: resultado.rows[0].TARIFA });
+  } catch (err) {
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// FUNCION SIN PARAMETROS: resumen general del refugio
+// Igual que la tarifa, se llama dentro de un SELECT (FROM dual).
+app.get('/api/refugio/resumen', async function (req, res) {
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    const resultado = await conn.execute(
+      `SELECT fn_resumen_refugio AS resumen FROM dual`,
+      {},
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+    res.json({ ok: true, resumen: resultado.rows[0].RESUMEN });
+  } catch (err) {
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// ALIMENTOS: lista para elegir en la compra
+app.get('/api/alimentos', async function (req, res) {
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    const resultado = await conn.execute(
+      `SELECT id_alimento, nombre, precio FROM alimentos ORDER BY nombre`,
+      {},
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+    res.json({ ok: true, alimentos: resultado.rows });
+  } catch (err) {
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// PACKAGE pkg_compras: registrar una compra de alimentos
+// 1. pkg_compras.sp_crear_compra crea el encabezado (total = 0)
+// 2. pkg_compras.sp_agregar_alimento se llama una vez por cada linea
+// 3. El trigger trg_total_compra suma cada linea al total de la compra
+// Si cualquier paso falla, ROLLBACK: no queda una compra a medias.
+app.post('/api/compras', async function (req, res) {
+  const lineas = req.body.lineas;
+  if (!Array.isArray(lineas) || lineas.length === 0) {
+    return res.status(400).json({ ok: false, error: 'La compra debe tener al menos un alimento' });
+  }
+  for (const l of lineas) {
+    if (!Number.isInteger(Number(l.id_alimento)) || !Number.isInteger(Number(l.cantidad))) {
+      return res.status(400).json({ ok: false, error: 'Cada línea debe tener un alimento y una cantidad entera' });
+    }
+  }
+
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    await conn.execute(`BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`);
+
+    // 1. Crear la compra
+    const compra = await conn.execute(
+      `BEGIN pkg_compras.sp_crear_compra(:id_compra); END;`,
+      { id_compra: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER } }
+    );
+    const idCompra = compra.outBinds.id_compra;
+
+    // 2. Agregar cada alimento
+    for (const l of lineas) {
+      await conn.execute(
+        `BEGIN pkg_compras.sp_agregar_alimento(:id_compra, :id_alimento, :cantidad); END;`,
+        { id_compra: idCompra, id_alimento: Number(l.id_alimento), cantidad: Number(l.cantidad) }
+      );
+    }
+
+    // 3. Total calculado por el trigger trg_total_compra
+    const total = await conn.execute(
+      `SELECT total FROM compras WHERE id_compra = :id_compra`,
+      { id_compra: idCompra },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+
+    const salida = await leerDbmsOutput(conn);
+    await conn.commit();
+    res.json({ ok: true, id_compra: idCompra, total: total.rows[0].TOTAL, lineas: salida });
+  } catch (err) {
+    if (conn) {
+      try { await conn.rollback(); } catch (e) { /* la conexion ya no esta disponible */ }
+    }
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// PROCEDIMIENTO CON PARAMETROS: registrar una adopcion
+// Llama a sp_registrar_adopcion. Si todo sale bien hace COMMIT;
+// si Oracle lanza un error, hace ROLLBACK y no queda nada guardado.
+app.post('/api/adopciones', async function (req, res) {
+  const id = Number(req.body.id_animal);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, error: 'El ID debe ser un número entero mayor que 0' });
+  }
+
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    await conn.execute(`BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`);
+    const resultado = await conn.execute(
+      `BEGIN
+         sp_registrar_adopcion(:id_animal, :nombre_adoptante,
+                               :telefono_adoptante, :id_adopcion);
+       END;`,
+      {
+        id_animal: id,
+        nombre_adoptante: req.body.nombre_adoptante || null,
+        telefono_adoptante: req.body.telefono_adoptante || null,
+        id_adopcion: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+      }
+    );
+    const lineas = await leerDbmsOutput(conn);
+    await conn.commit();
+    res.json({ ok: true, id_adopcion: resultado.outBinds.id_adopcion, lineas: lineas });
+  } catch (err) {
+    if (conn) {
+      try { await conn.rollback(); } catch (e) { /* la conexion ya no esta disponible */ }
+    }
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// PROCEDIMIENTO SIN PARAMETROS: actualizacion masiva de estados
+// Llama a sp_actualizar_estados_sistema. Si todo sale bien hace COMMIT;
+// si Oracle lanza un error, hace ROLLBACK y no cambia ningun estado.
+app.post('/api/estados/actualizar', async function (req, res) {
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    await conn.execute(`BEGIN DBMS_OUTPUT.ENABLE(NULL); END;`);
+    await conn.execute(`BEGIN sp_actualizar_estados_sistema; END;`);
+    const lineas = await leerDbmsOutput(conn);
+    await conn.commit();
+    res.json({ ok: true, lineas: lineas });
+  } catch (err) {
+    if (conn) {
+      try { await conn.rollback(); } catch (e) { /* la conexion ya no esta disponible */ }
+    }
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
 // Interfaz web
-app.use(express.static(path.join(__dirname, '..', 'Interfaz')));
+// no-store: el navegador siempre pide la version nueva de index.html y app.js
+// (asi no queda usando un app.js antiguo guardado en cache)
+app.use(express.static(path.join(__dirname, '..', 'Interfaz'), {
+  etag: false,
+  lastModified: false,
+  setHeaders: function (res) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+}));
 
 app.listen(PUERTO, function () {
   console.log('Refugio de Animales en http://localhost:' + PUERTO);

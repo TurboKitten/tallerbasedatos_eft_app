@@ -49,6 +49,19 @@ BEGIN
     RAISE_APPLICATION_ERROR(-20014, 'Debe indicar el telefono del adoptante');
   END IF;
 
+  -- El nombre debe tener entre 3 y 100 caracteres
+  -- (100 es el largo de la columna adopcion.nombre_adoptante)
+  IF LENGTH(TRIM(p_nombre_adoptante)) NOT BETWEEN 3 AND 100 THEN
+    RAISE_APPLICATION_ERROR(-20016,
+      'El nombre del adoptante debe tener entre 3 y 100 caracteres');
+  END IF;
+
+  -- El telefono debe tener exactamente 9 digitos (ej: 912345678)
+  IF NOT REGEXP_LIKE(TRIM(p_telefono_adoptante), '^[0-9]{9}$') THEN
+    RAISE_APPLICATION_ERROR(-20017,
+      'El telefono del adoptante debe tener exactamente 9 digitos numericos');
+  END IF;
+
   -- 1. Datos del animal
   SELECT nombre, animal, estado
   INTO v_nombre, v_animal, v_estado
