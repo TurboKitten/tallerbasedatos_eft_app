@@ -1,4 +1,4 @@
-﻿# Guías (no deben subirse al repositorio)
+# Gu?as (no deben subirse al repositorio)
 **/GUIA*.md
 **/Guia*.md
 **/*GUIA*.md
@@ -9,9 +9,14 @@ Guia*.md
 # Dependencias de Node (se instalan con npm install)
 node_modules/
 
-# Variables de entorno: usuario y contrasena de Oracle
+# Variables de entorno: usuario y contrase?a de Oracle/MongoDB
 .env
 **/.env
+.env.*
+!**/.env.example
 
-# package-lock.json vacio que se creo en la raiz por error
+# Documentos de entrega (se suben por separado)
+Documentos/
+
+# package-lock.json vac?o que se cre? en la ra?z por error
 /package-lock.json

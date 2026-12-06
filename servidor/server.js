@@ -41,6 +41,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const oracledb = require('oracledb');
+const { MongoClient } = require('mongodb');
 
 const app = express();
 const PUERTO = process.env.PORT || 3000;
@@ -53,6 +54,31 @@ const configOracle = {
   password: process.env.ORACLE_PASSWORD,
   connectString: process.env.ORACLE_CONNECT
 };
+
+const configMongo = {
+  uri: process.env.MONGO_URI || 'mongodb://localhost:27017',
+  db: process.env.MONGO_DB || 'refugio_nosql'
+};
+
+let mongoClient;
+let mongoDb;
+
+async function obtenerMongoDb() {
+  if (mongoDb) return mongoDb;
+  const client = new MongoClient(configMongo.uri);
+  await client.connect();
+  mongoClient = client;
+  mongoDb = mongoClient.db(configMongo.db);
+  return mongoDb;
+}
+
+async function cerrarMongo() {
+  if (mongoClient) {
+    await mongoClient.close();
+    mongoClient = undefined;
+    mongoDb = undefined;
+  }
+}
 
 // Bloque RECORD: el mismo de "SQL_Oracle/RECORD EFT.sql",
 // pero el id del animal llega como variable (:id_animal)
@@ -472,6 +498,154 @@ app.post('/api/estados/actualizar', async function (req, res) {
   }
 });
 
+function responderErrorMongo(res, err) {
+  console.error(err);
+  res.status(500).json({ ok: false, error: 'No se pudo consultar MongoDB. Verifica que MongoDB esté iniciado y que exista la base refugio_nosql.' });
+}
+
+// LOGIN INTEGRADO (Oracle + MongoDB)
+// 1) Consulta Oracle por email (fuente de identidad/estado)
+// 2) Si el usuario existe y está ACTIVO, consulta MongoDB por el mismo id (_id)
+//    y devuelve perfil + tema + fotos para cargar la interfaz automáticamente.
+app.get('/api/login', async function (req, res) {
+  const email = String(req.query.email || '').trim().toLowerCase();
+  if (!email) {
+    return res.status(400).json({ ok: false, error: 'El correo es obligatorio' });
+  }
+
+  const sql = "SELECT id_usuario, email, tipo_usuario, estado, rut_empleado\nFROM usuario\nWHERE LOWER(email) = LOWER(:email)";
+
+  let conn;
+  try {
+    conn = await oracledb.getConnection(configOracle);
+    const resultado = await conn.execute(
+      sql,
+      { email },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({
+        ok: false,
+        error: 'No existe ese correo en Oracle.',
+        trace: {
+          oracle: { cmd: sql.replace(':email', "'" + email.replace(/'/g, "''") + "'") + ';', result: 'NO_DATA_FOUND' }
+        }
+      });
+    }
+
+    const row = resultado.rows[0];
+    const usuario = {
+      id_usuario: row.ID_USUARIO,
+      email: row.EMAIL,
+      tipo_usuario: row.TIPO_USUARIO,
+      estado: row.ESTADO,
+      rut_empleado: row.RUT_EMPLEADO === null ? null : row.RUT_EMPLEADO
+    };
+
+    const respuesta = {
+      ok: true,
+      oracle: usuario,
+      trace: {
+        oracle: {
+          cmd: "SELECT id_usuario, email, tipo_usuario, estado, rut_empleado\nFROM usuario\nWHERE email = '" + email.replace(/'/g, "''") + "';",
+          result: 'ID_USUARIO: ' + usuario.id_usuario + ' | TIPO: ' + usuario.tipo_usuario + ' | ESTADO: ' + usuario.estado
+        }
+      }
+    };
+
+    if (usuario.estado !== 'ACTIVO') {
+      return res.json(respuesta);
+    }
+
+    // MongoDB: perfil por el mismo ID
+    try {
+      const db = await obtenerMongoDb();
+      const perfil = await db.collection('info_usuario').findOne({ _id: usuario.id_usuario });
+      const cmdPerfil = 'db.info_usuario.findOne({ _id: ' + usuario.id_usuario + ' })';
+      respuesta.trace.mongoPerfil = { cmd: cmdPerfil, result: perfil ? perfil : null };
+
+      if (perfil) {
+        const tema = await db.collection('temas').findOne({ _id: perfil.tema_id });
+        const fotosUsuario = await db.collection('fotos_usuario').find({ id_usuario: usuario.id_usuario }).sort({ _id: 1 }).toArray();
+        const fotosAnimal = await db.collection('fotos_animal').find({ subido_por_id_usuario: usuario.id_usuario }).sort({ _id: 1 }).toArray();
+
+        respuesta.mongo = {
+          perfil,
+          tema,
+          fotosUsuario,
+          fotosAnimal
+        };
+        respuesta.trace.mongoTema = {
+          cmd: 'db.temas.findOne({ _id: ' + perfil.tema_id + ' })',
+          result: tema
+        };
+        respuesta.trace.mongoFotos = {
+          cmd: 'db.fotos_usuario.find({ id_usuario: ' + usuario.id_usuario + ' })\ndb.fotos_animal.find({ subido_por_id_usuario: ' + usuario.id_usuario + ' })',
+          result: 'Documentos devueltos: ' + (fotosUsuario.length + fotosAnimal.length)
+        };
+      } else {
+        respuesta.mongo = { perfil: null, tema: null, fotosUsuario: [], fotosAnimal: [] };
+      }
+    } catch (mongoErr) {
+      console.error(mongoErr);
+      respuesta.mongoError = 'No se pudo consultar MongoDB. Verifica que MongoDB esté iniciado y que exista la base refugio_nosql.';
+      respuesta.trace.mongoPerfil = {
+        cmd: 'db.info_usuario.findOne({ _id: ' + usuario.id_usuario + ' })',
+        result: 'ERROR: no se pudo conectar a MongoDB'
+      };
+    }
+
+    res.json(respuesta);
+  } catch (err) {
+    responderError(res, err);
+  } finally {
+    if (conn) await conn.close();
+  }
+});
+
+// PERFIL MongoDB por ID (mismo id_usuario de Oracle)
+app.get('/api/perfil/:id', async function (req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, error: 'El ID debe ser un número entero mayor que 0' });
+  }
+
+  try {
+    const db = await obtenerMongoDb();
+    const perfil = await db.collection('info_usuario').findOne({ _id: id });
+    if (!perfil) {
+      return res.status(404).json({
+        ok: false,
+        error: 'No hay perfil en MongoDB para ese ID.',
+        trace: { cmd: 'db.info_usuario.findOne({ _id: ' + id + ' })', result: 'null' }
+      });
+    }
+
+    const tema = await db.collection('temas').findOne({ _id: perfil.tema_id });
+    const fotosUsuario = await db.collection('fotos_usuario').find({ id_usuario: id }).sort({ _id: 1 }).toArray();
+    const fotosAnimal = await db.collection('fotos_animal').find({ subido_por_id_usuario: id }).sort({ _id: 1 }).toArray();
+
+    res.json({
+      ok: true,
+      perfil,
+      tema,
+      fotosUsuario,
+      fotosAnimal,
+      trace: {
+        perfil: { cmd: 'db.info_usuario.findOne({ _id: ' + id + ' })', result: perfil },
+        tema: { cmd: 'db.temas.findOne({ _id: ' + perfil.tema_id + ' })', result: tema },
+        fotos: {
+          cmd: 'db.fotos_usuario.find({ id_usuario: ' + id + ' })\ndb.fotos_animal.find({ subido_por_id_usuario: ' + id + ' })',
+          result: 'Documentos devueltos: ' + (fotosUsuario.length + fotosAnimal.length)
+        }
+      }
+    });
+  } catch (err) {
+    responderErrorMongo(res, err);
+  }
+});
+
 // Interfaz web
 // no-store: el navegador siempre pide la version nueva de index.html y app.js
 // (asi no queda usando un app.js antiguo guardado en cache)
@@ -483,6 +657,20 @@ app.use(express.static(path.join(__dirname, '..', 'Interfaz'), {
   }
 }));
 
-app.listen(PUERTO, function () {
+app.listen(PUERTO, async function () {
   console.log('Refugio de Animales en http://localhost:' + PUERTO);
+  try {
+    const conn = await oracledb.getConnection(configOracle);
+    await conn.close();
+    console.log('Conexión a Oracle OK');
+  } catch (err) {
+    console.warn('Aviso: no se pudo conectar a Oracle al iniciar:', err.message);
+  }
+  try {
+    const db = await obtenerMongoDb();
+    await db.command({ ping: 1 });
+    console.log('Conexión a MongoDB OK (' + configMongo.db + ')');
+  } catch (err) {
+    console.warn('Aviso: no se pudo conectar a MongoDB al iniciar:', err.message);
+  }
 });

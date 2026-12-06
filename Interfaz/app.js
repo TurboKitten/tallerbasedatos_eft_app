@@ -16,7 +16,11 @@ let animales = clonar(ANIMALES_INICIALES);
 let adopciones = clonar(ADOPCIONES_INICIALES);
 let sesion = null;
 let perfilActual = null;
+let temaActual = null;
+let fotosUsuarioActual = [];
+let fotosAnimalActual = [];
 let traza = [];
+let modoIntegrado = false; // true cuando se usó API real /api/login
 
 function clonar(x) { return JSON.parse(JSON.stringify(x)); }
 
@@ -66,8 +70,7 @@ function mostrarAlerta(tipo, texto) {
 }
 
 /* ---------- Tema dinamico ---------- */
-function aplicarTema(idTema) {
-  const t = TEMAS.find(function (x) { return x._id === Number(idTema); });
+function aplicarTemaObj(t) {
   if (!t) return;
 
   const oscuro = t.modo === 'OSCURO';
@@ -96,6 +99,13 @@ function aplicarTema(idTema) {
 
   document.body.classList.remove('tema-claro', 'tema-oscuro', 'tema-alto-contraste');
   document.body.classList.add(contraste ? 'tema-alto-contraste' : oscuro ? 'tema-oscuro' : 'tema-claro');
+}
+
+function aplicarTema(idTema) {
+  const t = (temaActual && Number(temaActual._id) === Number(idTema))
+    ? temaActual
+    : TEMAS.find(function (x) { return x._id === Number(idTema); });
+  aplicarTemaObj(t);
 }
 
 /* ---------- Sesion UI ---------- */
@@ -257,8 +267,8 @@ function adoptarAnimal(idAnimal) {
   mostrarAlerta('success', '¡Adopción registrada! ' + animal.nombre + ' ahora tiene un hogar. Revisa la traza para ver el registro en Oracle/MongoDB.');
 }
 
-/* ---------- PASO 1: Oracle ---------- */
-function iniciarSesion(email, desdeTarjeta) {
+/* ---------- PASO 1: Oracle + carga autom?tica MongoDB ---------- */
+async function iniciarSesion(email, desdeTarjeta) {
   email = String(email || '').trim().toLowerCase();
 
   if (!email) {
@@ -267,6 +277,102 @@ function iniciarSesion(email, desdeTarjeta) {
     return;
   }
 
+  $('btn-login').disabled = true;
+  $('resultado1').innerHTML = panel('<span class="muted">Consultando Oracle y MongoDB...</span>');
+
+  // Intento real (servidor -> Oracle + MongoDB). Si falla, fallback local.
+  try {
+    const res = await fetch('/api/login?email=' + encodeURIComponent(email));
+    const data = await res.json();
+
+    if (!data.ok) {
+      const cmd = (data.trace && data.trace.oracle && data.trace.oracle.cmd) || ("SELECT id_usuario, email, tipo_usuario, estado\nFROM usuario\nWHERE email = '" + email + "';");
+      log(cmd, (data.trace && data.trace.oracle && data.trace.oracle.result) || ('ERROR: ' + data.error));
+      sesion = null;
+      perfilActual = null;
+      temaActual = null;
+      fotosUsuarioActual = [];
+      fotosAnimalActual = [];
+      modoIntegrado = true;
+      $('resultado1').innerHTML = panel('<span class="error">' + esc(data.error || 'No se pudo iniciar sesi?n.') + '</span>');
+      actualizarSesionUI();
+      renderAnimales();
+      mostrarAlerta('warning', data.error || 'No se pudo iniciar sesi?n.');
+      return;
+    }
+
+    modoIntegrado = true;
+    if (data.trace && data.trace.oracle) log(data.trace.oracle.cmd, data.trace.oracle.result);
+
+    const u = data.oracle;
+    if (u.estado !== 'ACTIVO') {
+      sesion = null;
+      perfilActual = null;
+      temaActual = null;
+      fotosUsuarioActual = [];
+      fotosAnimalActual = [];
+      $('resultado1').innerHTML = panel(
+        '<span class="error">Usuario INACTIVO.</span> Oracle bloquea el ingreso. ' +
+        'MongoDB nunca decide esto: no guarda el campo estado.' +
+        tabla(['id_usuario', 'email', 'tipo', 'estado'], [[
+          u.id_usuario, esc(u.email), u.tipo_usuario, '<strong>' + esc(u.estado) + '</strong>'
+        ]])
+      );
+      actualizarSesionUI();
+      renderAnimales();
+      mostrarAlerta('danger', 'Oracle bloque? el acceso: usuario INACTIVO.');
+      return;
+    }
+
+    sesion = u;
+    perfilActual = null;
+    temaActual = null;
+    fotosUsuarioActual = [];
+    fotosAnimalActual = [];
+
+    $('resultado1').innerHTML = panel(
+      '<span class="ok">Oracle valid? el acceso.</span>' +
+      tabla(['id_usuario', 'email', 'tipo_usuario', 'rut_empleado', 'estado'], [[
+        u.id_usuario, esc(u.email), u.tipo_usuario,
+        u.rut_empleado === null ? 'NULL (cliente)' : u.rut_empleado,
+        '<strong>' + esc(u.estado) + '</strong>'
+      ]]) +
+      '<p class="small text-muted mt-2 mb-0">' + (u.tipo_usuario === 'CLIENTE'
+        ? 'Puedes adoptar animales disponibles en la grilla.'
+        : 'Tu rol es EMPLEADO: puedes revisar la integraci?n, pero la adopci?n est? reservada para clientes.') + '</p>'
+    );
+    desbloquear(2);
+    actualizarSesionUI();
+    renderAnimales();
+
+    // Carga autom?tica de MongoDB (perfil + tema + fotos) usando el mismo id_usuario
+    if (data.mongoError) {
+      if (data.trace && data.trace.mongoPerfil) log(data.trace.mongoPerfil.cmd, data.trace.mongoPerfil.result);
+      $('resultado2').innerHTML = panel('<span class="error">' + esc(data.mongoError) + '</span><p class="small text-muted mb-0 mt-2">Oracle ya valid? el usuario. Revisa que MongoDB est? iniciado y que exista <code>refugio_nosql</code> (importa los JSON o ejecuta MONGO_01).</p>');
+      mostrarAlerta('warning', 'Sesi?n Oracle OK, pero no se pudo cargar MongoDB autom?ticamente.');
+      return;
+    }
+
+    if (data.mongo && data.mongo.perfil) {
+      aplicarPerfilDesdeMongo(data.mongo, data.trace, false);
+      mostrarAlerta('success', 'Sesi?n iniciada (Oracle) y perfil cargado autom?ticamente (MongoDB) para id_usuario ' + u.id_usuario + '.');
+    } else {
+      if (data.trace && data.trace.mongoPerfil) log(data.trace.mongoPerfil.cmd, JSON.stringify(data.trace.mongoPerfil.result, null, 2));
+      $('resultado2').innerHTML = panel('<span class="error">No hay perfil en MongoDB para ese ID.</span>');
+      mostrarAlerta('warning', 'Sesi?n Oracle OK, pero no existe perfil MongoDB para id_usuario ' + u.id_usuario + '.');
+    }
+    return;
+  } catch (err) {
+    // Fallback local (demo offline)
+    console.warn('Login real no disponible, usando modo local:', err);
+    iniciarSesionLocal(email);
+  } finally {
+    $('btn-login').disabled = false;
+  }
+}
+
+function iniciarSesionLocal(email) {
+  modoIntegrado = false;
   const cmd = "SELECT id_usuario, email, tipo_usuario, estado\nFROM usuario\nWHERE email = '" + email + "';";
   const u = USUARIOS.find(function (x) { return x.email === email; });
 
@@ -274,6 +380,9 @@ function iniciarSesion(email, desdeTarjeta) {
     log(cmd, 'NO_DATA_FOUND -> el correo no existe en Oracle.');
     sesion = null;
     perfilActual = null;
+    temaActual = null;
+    fotosUsuarioActual = [];
+    fotosAnimalActual = [];
     $('resultado1').innerHTML = panel('<span class="error">No existe ese correo en Oracle.</span>');
     actualizarSesionUI();
     renderAnimales();
@@ -286,6 +395,9 @@ function iniciarSesion(email, desdeTarjeta) {
   if (u.estado !== 'ACTIVO') {
     sesion = null;
     perfilActual = null;
+    temaActual = null;
+    fotosUsuarioActual = [];
+    fotosAnimalActual = [];
     $('resultado1').innerHTML = panel(
       '<span class="error">Usuario INACTIVO.</span> Oracle bloquea el ingreso. ' +
       'MongoDB nunca decide esto: no guarda el campo estado.' +
@@ -295,31 +407,100 @@ function iniciarSesion(email, desdeTarjeta) {
     );
     actualizarSesionUI();
     renderAnimales();
-    mostrarAlerta('danger', 'Oracle bloqueó el acceso: usuario INACTIVO.');
+    mostrarAlerta('danger', 'Oracle bloque? el acceso: usuario INACTIVO.');
     return;
   }
 
   sesion = u;
   perfilActual = null;
+  temaActual = null;
+  fotosUsuarioActual = [];
+  fotosAnimalActual = [];
   $('resultado1').innerHTML = panel(
-    '<span class="ok">Oracle validó el acceso.</span>' +
+    '<span class="ok">Oracle valid? el acceso (modo local).</span>' +
     tabla(['id_usuario', 'email', 'tipo_usuario', 'rut_empleado', 'estado'], [[
       u.id_usuario, esc(u.email), u.tipo_usuario,
       u.rut_empleado === null ? 'NULL (cliente)' : u.rut_empleado,
       '<strong>' + u.estado + '</strong>'
-    ]]) +
-    '<p class="small text-muted mt-2 mb-0">' + (u.tipo_usuario === 'CLIENTE'
-      ? 'Puedes adoptar animales disponibles en la grilla.'
-      : 'Tu rol es EMPLEADO: puedes revisar la integración, pero la adopción está reservada para clientes.') + '</p>'
+    ]])
   );
   desbloquear(2);
   actualizarSesionUI();
   renderAnimales();
-  mostrarAlerta('success', 'Sesión iniciada para ' + u.email + ' · id_usuario ' + u.id_usuario + '.');
+  // Auto-carga local tambi?n
+  cargarPerfilLocal(false);
+  mostrarAlerta('success', 'Sesi?n iniciada y perfil cargado autom?ticamente (modo local/demo) para id_usuario ' + u.id_usuario + '.');
 }
 
 /* ---------- PASO 2: MongoDB ---------- */
-function cargarPerfil(avisar) {
+function aplicarPerfilDesdeMongo(mongo, trace, avisar) {
+  const p = mongo.perfil;
+  if (!p) return;
+
+  perfilActual = p;
+  temaActual = mongo.tema || null;
+  fotosUsuarioActual = Array.isArray(mongo.fotosUsuario) ? mongo.fotosUsuario : [];
+  fotosAnimalActual = Array.isArray(mongo.fotosAnimal) ? mongo.fotosAnimal : [];
+
+  if (trace && trace.mongoPerfil) log(trace.mongoPerfil.cmd, JSON.stringify(trace.mongoPerfil.result, null, 2));
+  if (trace && trace.mongoTema) log(trace.mongoTema.cmd, JSON.stringify(trace.mongoTema.result, null, 2));
+  if (trace && trace.mongoFotos) log(trace.mongoFotos.cmd, trace.mongoFotos.result);
+
+  if (temaActual) aplicarTemaObj(temaActual);
+  else aplicarTema(p.tema_id);
+
+  const d = p.direccion || {};
+  $('resultado2').innerHTML = panel(
+    '<span class="ok">Perfil encontrado en MongoDB usando el mismo id_usuario de Oracle.</span>' +
+    tabla(['campo', 'valor'], [
+      ['_id', p._id + ' (id_usuario de Oracle)'],
+      ['nombre', esc(p.nombre || '')],
+      ['telefono', esc(p.telefono || '')],
+      ['edad', p.edad],
+      ['direccion', esc((d.calle||'') + ' ' + (d.numero||'') + ', ' + (d.comuna||'') + ', ' + (d.ciudad||'') + ' (' + (d.codigo_postal||'') + ')') + ' <i>(incrustada)</i>'],
+      ['tema_id', p.tema_id + ' (referencia a temas._id)'],
+      ['fecha_creacion', esc(String(p.fecha_creacion || ''))],
+      ['estado', '<i>No existe aqu?: vive en Oracle</i>']
+    ])
+  );
+
+  $('telefono').value = p.telefono || '';
+  $('tema').value = String(p.tema_id);
+  $('tema').disabled = false;
+  desbloquear(3);
+  actualizarSesionUI();
+  renderExtras();
+  if (avisar) mostrarAlerta('success', 'Perfil MongoDB cargado con _id ' + p._id + '.');
+}
+
+async function cargarPerfil(avisar) {
+  if (!sesion) {
+    mostrarAlerta('warning', 'Primero consulta un correo en Oracle.');
+    return;
+  }
+
+  // Si hay servidor, usar endpoint real
+  if (modoIntegrado) {
+    try {
+      const res = await fetch('/api/perfil/' + sesion.id_usuario);
+      const data = await res.json();
+      if (!data.ok) {
+        if (data.trace) log(data.trace.cmd, data.trace.result);
+        $('resultado2').innerHTML = panel('<span class="error">' + esc(data.error || 'No se pudo cargar el perfil.') + '</span>');
+        return;
+      }
+      aplicarPerfilDesdeMongo(data, data.trace, avisar);
+      return;
+    } catch (err) {
+      console.warn('Perfil real no disponible, usando local:', err);
+      // cae a local
+    }
+  }
+
+  cargarPerfilLocal(avisar);
+}
+
+function cargarPerfilLocal(avisar) {
   if (!sesion) {
     mostrarAlerta('warning', 'Primero consulta un correo en Oracle.');
     return;
@@ -330,18 +511,21 @@ function cargarPerfil(avisar) {
   const p = perfiles.find(function (x) { return x._id === id; });
 
   if (!p) {
-    log(cmd, 'null -> perfil huérfano: Oracle tiene el usuario pero MongoDB no.');
+    log(cmd, 'null -> perfil hu?rfano: Oracle tiene el usuario pero MongoDB no.');
     $('resultado2').innerHTML = panel('<span class="error">No hay perfil en MongoDB para ese ID.</span>');
     return;
   }
 
   perfilActual = p;
+  temaActual = TEMAS.find(function (t) { return t._id === p.tema_id; }) || null;
+  fotosUsuarioActual = fotosUsuarios.filter(function (f) { return f.id_usuario === id; });
+  fotosAnimalActual = FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; });
   log(cmd, JSON.stringify(p, null, 2));
   aplicarTema(p.tema_id);
 
   const d = p.direccion;
   $('resultado2').innerHTML = panel(
-    '<span class="ok">Perfil encontrado usando el mismo número.</span>' +
+    '<span class="ok">Perfil encontrado usando el mismo n?mero.</span>' +
     tabla(['campo', 'valor'], [
       ['_id', p._id + ' (id_usuario de Oracle)'],
       ['nombre', esc(p.nombre)],
@@ -350,7 +534,7 @@ function cargarPerfil(avisar) {
       ['direccion', esc(d.calle + ' ' + d.numero + ', ' + d.comuna + ', ' + d.ciudad + ' (' + d.codigo_postal + ')') + ' <i>(incrustada)</i>'],
       ['tema_id', p.tema_id + ' (referencia a temas._id)'],
       ['fecha_creacion', esc(p.fecha_creacion)],
-      ['estado', '<i>No existe aquí: vive en Oracle</i>']
+      ['estado', '<i>No existe aqu?: vive en Oracle</i>']
     ])
   );
 
@@ -359,6 +543,7 @@ function cargarPerfil(avisar) {
   $('tema').disabled = false;
   desbloquear(3);
   actualizarSesionUI();
+  renderExtras();
   if (avisar) mostrarAlerta('success', 'Perfil MongoDB cargado con _id ' + p._id + '.');
 }
 
@@ -366,23 +551,23 @@ function cargarPerfil(avisar) {
 function renderExtras() {
   if (!perfilActual || !sesion) return;
   const id = sesion.id_usuario;
-  const tema = TEMAS.find(function (t) { return t._id === perfilActual.tema_id; });
-  const fotos = fotosUsuarios.filter(function (f) { return f.id_usuario === id; });
-  const subidas = FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; });
+  const tema = temaActual || TEMAS.find(function (t) { return t._id === perfilActual.tema_id; });
+  const fotos = (fotosUsuarioActual && fotosUsuarioActual.length ? fotosUsuarioActual : fotosUsuarios.filter(function (f) { return f.id_usuario === id; }));
+  const subidas = (fotosAnimalActual && fotosAnimalActual.length ? fotosAnimalActual : FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; }));
 
   const filas = [];
   fotos.forEach(function (f) {
-    filas.push(['fotos_usuario', f._id, esc(f.descripcion), esc(f.url)]);
+    filas.push(['fotos_usuario', f._id, esc(f.descripcion || ''), esc(f.url || '')]);
   });
   subidas.forEach(function (f) {
-    filas.push(['fotos_animal', f._id, esc(f.descripcion), esc(f.url)]);
+    filas.push(['fotos_animal', f._id, esc(f.descripcion || ''), esc(f.url || '')]);
   });
-  if (!filas.length) filas.push(['—', '—', 'Sin fotos asociadas a este usuario.', '—']);
+  if (!filas.length) filas.push(['?', '?', 'Sin fotos asociadas a este usuario.', '?']);
 
   $('resultado3').innerHTML = panel(
     '<p class="mb-2"><span class="ok">Tema aplicado: ' +
-    (tema ? esc(tema.nombre) + ' (' + tema.modo + ')' : 'desconocido') + '</span></p>' +
-    tabla(['Colección', '_id', 'Descripción', 'URL'], filas)
+    (tema ? esc(tema.nombre) + ' (' + esc(tema.modo) + ')' : 'desconocido') + '</span></p>' +
+    tabla(['Colecci?n', '_id', 'Descripci?n', 'URL'], filas)
   );
 }
 
@@ -475,6 +660,10 @@ function reiniciarDemo() {
   adopciones = clonar(ADOPCIONES_INICIALES);
   sesion = null;
   perfilActual = null;
+  temaActual = null;
+  fotosUsuarioActual = [];
+  fotosAnimalActual = [];
+  modoIntegrado = false;
   traza = [];
 
   aplicarTema(1);
