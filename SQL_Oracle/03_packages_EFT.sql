@@ -24,9 +24,8 @@ SET SERVEROUTPUT ON;
 
 CREATE OR REPLACE PACKAGE pkg_compras AS
 
-  -- PUBLICO: crea el encabezado de una compra
+  -- PUBLICO: crea el encabezado de una compra del refugio
   PROCEDURE sp_crear_compra (
-    p_refugio    IN  VARCHAR2,
     p_id_compra  OUT NUMBER,
     p_fecha      IN  DATE DEFAULT SYSDATE
   );
@@ -38,10 +37,9 @@ CREATE OR REPLACE PACKAGE pkg_compras AS
     p_cantidad     IN NUMBER
   );
 
-  -- PUBLICO: gasto total de un refugio en un mes ('YYYY-MM')
+  -- PUBLICO: gasto total del refugio en un mes ('YYYY-MM')
   FUNCTION fn_gasto_refugio (
-    p_refugio  IN VARCHAR2,
-    p_mes      IN VARCHAR2
+    p_mes  IN VARCHAR2
   ) RETURN NUMBER;
 
 END pkg_compras;
@@ -54,10 +52,15 @@ END pkg_compras;
 CREATE OR REPLACE PACKAGE BODY pkg_compras AS
 
   -- ---------------------------------------------------
+  -- CONSTANTE PRIVADA: el unico refugio del sistema.
+  -- Todas las compras se registran a su nombre.
+  -- ---------------------------------------------------
+  c_refugio CONSTANT compras.refugio%TYPE := 'Refugio Central';
+
+  -- ---------------------------------------------------
   -- PUBLICO: crea el encabezado de la compra
   -- ---------------------------------------------------
   PROCEDURE sp_crear_compra (
-    p_refugio    IN  VARCHAR2,
     p_id_compra  OUT NUMBER,
     p_fecha      IN  DATE DEFAULT SYSDATE
   ) AS
@@ -65,7 +68,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_compras AS
     p_id_compra := seq_compras.NEXTVAL;
 
     INSERT INTO compras (id_compra, fecha, refugio, total)
-    VALUES (p_id_compra, p_fecha, p_refugio, 0);
+    VALUES (p_id_compra, p_fecha, c_refugio, 0);
   END sp_crear_compra;
 
   -- ---------------------------------------------------
@@ -120,20 +123,18 @@ CREATE OR REPLACE PACKAGE BODY pkg_compras AS
   END sp_agregar_alimento;
 
   -- ---------------------------------------------------
-  -- PUBLICO: gasto total de un refugio en un mes
+  -- PUBLICO: gasto total del refugio en un mes
   -- (se puede usar desde sentencias SQL)
   -- ---------------------------------------------------
   FUNCTION fn_gasto_refugio (
-    p_refugio  IN VARCHAR2,
-    p_mes      IN VARCHAR2
+    p_mes  IN VARCHAR2
   ) RETURN NUMBER AS
     v_gasto NUMBER;
   BEGIN
     SELECT NVL(SUM(total), 0)
     INTO v_gasto
     FROM compras
-    WHERE refugio = p_refugio
-      AND TO_CHAR(fecha, 'YYYY-MM') = p_mes;
+    WHERE TO_CHAR(fecha, 'YYYY-MM') = p_mes;
 
     RETURN v_gasto;
   END fn_gasto_refugio;
@@ -147,12 +148,14 @@ END pkg_compras;
 
 CREATE OR REPLACE PACKAGE pkg_salud AS
 
-  -- PUBLICO: registra una atencion validando veterinario y cuidado
+  -- PUBLICO: registra una atencion validando veterinario, empleado y cuidado
   -- (el precio se toma del catalogo tipo_cuidado)
+  -- p_rut_empleado es opcional: si no se envia, queda NULL
   PROCEDURE sp_registrar_atencion (
     p_id_animal       IN NUMBER,
     p_id_cuidado      IN NUMBER,
-    p_id_veterinario  IN NUMBER
+    p_id_veterinario  IN NUMBER,
+    p_rut_empleado    IN NUMBER DEFAULT NULL
   );
 
   -- PUBLICO: fecha de la ultima atencion de un animal
@@ -227,6 +230,24 @@ CREATE OR REPLACE PACKAGE BODY pkg_salud AS
   END fn_precio_atencion;
 
   -- ---------------------------------------------------
+  -- CONSTRUCTOR PRIVADO: ¿el empleado existe?
+  -- Usa COUNT(*) para no lanzar NO_DATA_FOUND, que en
+  -- sp_registrar_atencion significa "el animal no existe".
+  -- ---------------------------------------------------
+  FUNCTION fn_empleado_existe (
+    p_rut_empleado IN NUMBER
+  ) RETURN BOOLEAN AS
+    v_existe NUMBER;
+  BEGIN
+    SELECT COUNT(*)
+    INTO v_existe
+    FROM empleado
+    WHERE rut_empleado = p_rut_empleado;
+
+    RETURN v_existe > 0;
+  END fn_empleado_existe;
+
+  -- ---------------------------------------------------
   -- CONSTRUCTOR PRIVADO: si la ultima atencion fue un
   -- control veterinario y el animal esta EN_TRATAMIENTO,
   -- lo marca EN_RECUPERACION.
@@ -269,7 +290,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_salud AS
   PROCEDURE sp_registrar_atencion (
     p_id_animal       IN NUMBER,
     p_id_cuidado      IN NUMBER,
-    p_id_veterinario  IN NUMBER
+    p_id_veterinario  IN NUMBER,
+    p_rut_empleado    IN NUMBER DEFAULT NULL
   ) AS
     v_nombre      animales.nombre%TYPE;
     v_estado      animales.estado%TYPE;
@@ -296,24 +318,36 @@ CREATE OR REPLACE PACKAGE BODY pkg_salud AS
         'El veterinario ' || p_id_veterinario || ' no esta activo');
     END IF;
 
-    -- 3. Precio de catalogo del cuidado (constructor privado)
+    -- 3. Validar responsable y empleado (constructor privado)
+    --    Debe haber al menos un veterinario o un empleado
+    IF p_id_veterinario IS NULL AND p_rut_empleado IS NULL THEN
+      RAISE_APPLICATION_ERROR(-20024,
+        'La atencion debe tener un veterinario o un empleado responsable');
+    END IF;
+
+    IF p_rut_empleado IS NOT NULL AND NOT fn_empleado_existe(p_rut_empleado) THEN
+      RAISE_APPLICATION_ERROR(-20025,
+        'El empleado ' || p_rut_empleado || ' no existe');
+    END IF;
+
+    -- 4. Precio de catalogo del cuidado (constructor privado)
     v_precio := fn_precio_atencion(p_id_cuidado);
 
-    -- 4. Categoria del cuidado
+    -- 5. Categoria del cuidado
     SELECT categoria
     INTO v_categoria
     FROM tipo_cuidado
     WHERE id_cuidado = p_id_cuidado;
 
-    -- 5. Registrar la atencion
+    -- 6. Registrar la atencion
     v_id := seq_atencion.NEXTVAL;
 
     INSERT INTO atencion (id_atencion, id_animal, id_cuidado,
-                          id_veterinario, fecha, precio_cobrado, observaciones)
+                          id_veterinario, rut_empleado, fecha, precio_cobrado, observaciones)
     VALUES (v_id, p_id_animal, p_id_cuidado, p_id_veterinario,
-            SYSDATE, v_precio, 'Registrada via pkg_salud');
+            p_rut_empleado, SYSDATE, v_precio, 'Registrada via pkg_salud');
 
-    -- 6. Si es atencion veterinaria, evaluar cambio de estado
+    -- 7. Si es atencion veterinaria, evaluar cambio de estado
     --    (constructor privado)
     IF v_categoria = 'VETERINARIA' THEN
       sp_marcar_en_recuperacion(p_id_animal);
