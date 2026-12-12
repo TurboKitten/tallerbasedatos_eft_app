@@ -468,6 +468,10 @@ function aplicarPerfilDesdeMongo(mongo, trace, avisar) {
   $('tema').value = String(p.tema_id);
   $('tema').disabled = false;
   desbloquear(3);
+  desbloquear(4);
+  const tieneFotoPrueba = (fotosUsuarioActual || []).some(function (f) { return f._id === 99; });
+  $('btn-agregar-foto').disabled = tieneFotoPrueba;
+  $('btn-borrar-foto').disabled = !tieneFotoPrueba;
   actualizarSesionUI();
   renderExtras();
   if (avisar) mostrarAlerta('success', 'Perfil MongoDB cargado con _id ' + p._id + '.');
@@ -542,6 +546,10 @@ function cargarPerfilLocal(avisar) {
   $('tema').value = String(p.tema_id);
   $('tema').disabled = false;
   desbloquear(3);
+  desbloquear(4);
+  const tieneFotoPrueba = (fotosUsuarioActual || []).some(function (f) { return f._id === 99; });
+  $('btn-agregar-foto').disabled = tieneFotoPrueba;
+  $('btn-borrar-foto').disabled = !tieneFotoPrueba;
   actualizarSesionUI();
   renderExtras();
   if (avisar) mostrarAlerta('success', 'Perfil MongoDB cargado con _id ' + p._id + '.');
@@ -552,8 +560,8 @@ function renderExtras() {
   if (!perfilActual || !sesion) return;
   const id = sesion.id_usuario;
   const tema = temaActual || TEMAS.find(function (t) { return t._id === perfilActual.tema_id; });
-  const fotos = (fotosUsuarioActual && fotosUsuarioActual.length ? fotosUsuarioActual : fotosUsuarios.filter(function (f) { return f.id_usuario === id; }));
-  const subidas = (fotosAnimalActual && fotosAnimalActual.length ? fotosAnimalActual : FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; }));
+  const fotos = Array.isArray(fotosUsuarioActual) ? fotosUsuarioActual : fotosUsuarios.filter(function (f) { return f.id_usuario === id; });
+  const subidas = Array.isArray(fotosAnimalActual) ? fotosAnimalActual : FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; });
 
   const filas = [];
   fotos.forEach(function (f) {
@@ -572,6 +580,32 @@ function renderExtras() {
 }
 
 /* ---------- PASO 4: CRUD ---------- */
+function renderPerfilActual() {
+  if (!perfilActual) return;
+  const p = perfilActual;
+  const d = p.direccion || {};
+  $('resultado2').innerHTML = panel(
+    '<span class="ok">Perfil MongoDB cargado (id_usuario = _id).</span>' +
+    tabla(['campo', 'valor'], [
+      ['_id', p._id + ' (id_usuario de Oracle)'],
+      ['nombre', esc(p.nombre || '')],
+      ['telefono', esc(p.telefono || '')],
+      ['edad', p.edad],
+      ['direccion', esc((d.calle||'') + ' ' + (d.numero||'') + ', ' + (d.comuna||'') + ', ' + (d.ciudad||'') + ' (' + (d.codigo_postal||'') + ')') + ' <i>(incrustada)</i>'],
+      ['tema_id', p.tema_id + ' (referencia a temas._id)'],
+      ['fecha_creacion', esc(String(p.fecha_creacion || ''))],
+      ['estado', '<i>No existe aquí: vive en Oracle</i>']
+    ])
+  );
+  $('telefono').value = p.telefono || '';
+  $('tema').value = String(p.tema_id);
+  $('tema').disabled = false;
+  const tieneFotoPrueba = (fotosUsuarioActual || []).some(function (f) { return f._id === 99; });
+  $('btn-agregar-foto').disabled = tieneFotoPrueba;
+  $('btn-borrar-foto').disabled = !tieneFotoPrueba;
+  actualizarSesionUI();
+}
+
 function actualizarTelefono() {
   if (!perfilActual) {
     mostrarAlerta('warning', 'Carga primero el perfil desde MongoDB.');
@@ -587,9 +621,9 @@ function actualizarTelefono() {
 
   const cmd = 'db.info_usuario.updateOne({ _id: ' + perfilActual._id + ' },\n  { $set: { telefono: "' + nuevo + '" } })';
   perfilActual.telefono = nuevo;
-  log(cmd, '{ acknowledged: true, matchedCount: 1, modifiedCount: 1 }');
-  $('resultado4').innerHTML = panel('<span class="ok">Update aplicado.</span> Teléfono actual: ' + esc(nuevo));
-  cargarPerfil(false);
+  log(cmd, '{ acknowledged: true, matchedCount: 1, modifiedCount: 1 } (demo local)');
+  $('resultado4').innerHTML = panel('<span class="ok">Update aplicado (demo local).</span> Teléfono actual: ' + esc(nuevo) + '<br><span class="muted">Nota: este cambio se refleja en la interfaz/traza; no se persiste en MongoDB por API.</span>');
+  renderPerfilActual();
   mostrarAlerta('success', 'Update aplicado: teléfono ' + nuevo + '.');
 }
 
@@ -602,17 +636,22 @@ function actualizarTema() {
   const idTema = Number($('tema').value);
   const cmd = 'db.info_usuario.updateOne({ _id: ' + perfilActual._id + ' },\n  { $set: { tema_id: ' + idTema + ' } })';
   perfilActual.tema_id = idTema;
+  temaActual = TEMAS.find(function (t) { return t._id === idTema; }) || null;
   aplicarTema(idTema);
-  log(cmd, '{ acknowledged: true, matchedCount: 1, modifiedCount: 1 }');
-  $('resultado4').innerHTML = panel('<span class="ok">Update aplicado.</span> tema_id = ' + idTema +
-    ' → la interfaz tomó los colores de temas._id ' + idTema + '.');
+  log(cmd, '{ acknowledged: true, matchedCount: 1, modifiedCount: 1 } (demo local)');
+  $('resultado4').innerHTML = panel('<span class="ok">Update aplicado (demo local).</span> tema_id = ' + idTema +
+    ' — la interfaz tomó los colores de temas._id ' + idTema + '.<br><span class="muted">Nota: cambio local en la demo/traza; no se persiste en MongoDB por API.</span>');
+  renderPerfilActual();
   renderExtras();
-  actualizarSesionUI();
   mostrarAlerta('success', 'Tema ' + idTema + ' aplicado a toda la interfaz.');
 }
 
 function agregarFoto() {
   if (!sesion) return;
+  if ((fotosUsuarioActual || []).some(function (f) { return f._id === 99; })) {
+    mostrarAlerta('warning', 'La foto de prueba (_id 99) ya existe. Elimínala primero.');
+    return;
+  }
   const doc = {
     _id: 99,
     id_usuario: sesion.id_usuario,
@@ -621,8 +660,9 @@ function agregarFoto() {
     fecha: new Date().toISOString()
   };
   fotosUsuarios.push(doc);
-  log('db.fotos_usuario.insertOne(' + JSON.stringify(doc, null, 2) + ')', '{ acknowledged: true, insertedId: 99 }');
-  $('resultado4').innerHTML = panel('<span class="ok">Create aplicado.</span> Insertada la foto con _id 99.');
+  fotosUsuarioActual = (fotosUsuarioActual || []).concat([doc]);
+  log('db.fotos_usuario.insertOne(' + JSON.stringify(doc, null, 2) + ')', '{ acknowledged: true, insertedId: 99 } (demo local)');
+  $('resultado4').innerHTML = panel('<span class="ok">Create aplicado (demo local).</span> Insertada la foto con _id 99.<br><span class="muted">Nota: cambio local en la demo/traza; no se persiste en MongoDB por API.</span>');
   $('btn-agregar-foto').disabled = true;
   $('btn-borrar-foto').disabled = false;
   renderExtras();
@@ -631,10 +671,12 @@ function agregarFoto() {
 
 function borrarFoto() {
   if (!sesion) return;
+  const existe = (fotosUsuarioActual || []).some(function (f) { return f._id === 99; });
   const cmd = 'db.fotos_usuario.deleteOne({ _id: 99 })';
   fotosUsuarios = fotosUsuarios.filter(function (f) { return f._id !== 99; });
-  log(cmd, '{ acknowledged: true, deletedCount: 1 }');
-  $('resultado4').innerHTML = panel('<span class="ok">Delete aplicado.</span> Foto de prueba eliminada (deletedCount: 1).');
+  fotosUsuarioActual = (fotosUsuarioActual || []).filter(function (f) { return f._id !== 99; });
+  log(cmd, '{ acknowledged: true, deletedCount: ' + (existe ? 1 : 0) + ' } (demo local)');
+  $('resultado4').innerHTML = panel('<span class="ok">Delete aplicado (demo local).</span> Foto de prueba eliminada (deletedCount: ' + (existe ? 1 : 0) + ').<br><span class="muted">Nota: cambio local en la demo/traza; no se persiste en MongoDB por API.</span>');
   $('btn-borrar-foto').disabled = true;
   $('btn-agregar-foto').disabled = false;
   renderExtras();
@@ -1188,10 +1230,11 @@ $('btn-extras').addEventListener('click', function () {
   const id = sesion.id_usuario;
   const cmdTema = 'db.temas.findOne({ _id: ' + perfilActual.tema_id + ' })';
   const cmdFotos = 'db.fotos_usuario.find({ id_usuario: ' + id + ' })\ndb.fotos_animal.find({ subido_por_id_usuario: ' + id + ' })';
-  log(cmdTema, JSON.stringify(TEMAS.find(function (t) { return t._id === perfilActual.tema_id; }), null, 2));
-  log(cmdFotos, 'Documentos devueltos: ' +
-    (fotosUsuarios.filter(function (f) { return f.id_usuario === id; }).length +
-     FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; }).length));
+  const temaObj = temaActual || TEMAS.find(function (t) { return t._id === perfilActual.tema_id; });
+  const fotosU = (fotosUsuarioActual && fotosUsuarioActual.length ? fotosUsuarioActual : fotosUsuarios.filter(function (f) { return f.id_usuario === id; }));
+  const fotosA = (fotosAnimalActual && fotosAnimalActual.length ? fotosAnimalActual : FOTOS_ANIMAL.filter(function (f) { return f.subido_por_id_usuario === id; }));
+  log(cmdTema, JSON.stringify(temaObj, null, 2));
+  log(cmdFotos, 'Documentos devueltos: ' + (fotosU.length + fotosA.length) + ' (fotos_usuario=' + fotosU.length + ', fotos_animal=' + fotosA.length + ')');
   renderExtras();
   mostrarAlerta('info', 'Tema y fotos consultados en MongoDB.');
 });
